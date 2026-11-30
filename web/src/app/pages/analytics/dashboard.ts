@@ -1,12 +1,16 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { combineLatest, Subscription } from 'rxjs';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { AnalyticsService, AnalyticsSummary, DayPoint } from '../../core/analytics.service';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { AnalyticsFilters, AnalyticsService, AnalyticsSummary, DayPoint } from '../../core/analytics.service';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile, StatTiles } from '../../ui/stat-tiles/stat-tiles';
-import { AcquisitionPanel } from './acquisition';
+import { AcquisitionPanel, channelLabels } from './acquisition';
+import { ConversionsPanel } from './conversions';
+import { PagesByCountryPanel } from './pages-by-country';
 
 // Analytics dashboard for one site.
 //
@@ -14,7 +18,7 @@ import { AcquisitionPanel } from './acquisition';
 // series at a time, and a chart library would be a much larger addition to the bundle.
 @Component({
   selector: 'app-analytics-dashboard',
-  imports: [FormsModule, RouterLink, PageHeader, EmptyState, Spinner, StatTiles, AcquisitionPanel],
+  imports: [FormsModule, RouterLink, PageHeader, EmptyState, Spinner, StatTiles, AcquisitionPanel, ConversionsPanel, PagesByCountryPanel],
   template: `
     <div class="mf-card" data-testid="analytics-dashboard-page">
       <mf-page-header title="Analytics" subtitle="Privacy-first, cookieless traffic">
@@ -46,10 +50,49 @@ import { AcquisitionPanel } from './acquisition';
         </div>
       </div>
 
+      <form class="mf-filters" aria-label="Analytics filters" (ngSubmit)="applyFilters()">
+        <div class="mf-field">
+          <label for="an-country">Entry country code</label>
+          <input id="an-country" class="mf-input" name="country" placeholder="US or unknown"
+            pattern="[A-Za-z]{2}|unknown" [ngModel]="draftCountry()" (ngModelChange)="draftCountry.set($event)" />
+        </div>
+        <div class="mf-field">
+          <label for="an-channel">Channel</label>
+          <select id="an-channel" class="mf-select" name="channel" [ngModel]="draftChannel()"
+            (ngModelChange)="draftChannel.set($event)">
+            <option value="">All channels</option>
+            @for (option of channelOptions; track option[0]) {
+              <option [value]="option[0]">{{ option[1] }}</option>
+            }
+          </select>
+        </div>
+        <div class="mf-field">
+          <label for="an-landing">Landing page</label>
+          <input id="an-landing" class="mf-input" name="landing" placeholder="/pricing" maxlength="512"
+            [ngModel]="draftLanding()" (ngModelChange)="draftLanding.set($event)" />
+        </div>
+        <button class="mf-btn mf-btn-sm" type="submit">Apply filters</button>
+        @if (filtered()) {
+          <button class="mf-btn mf-btn-sm" type="button" (click)="setFilters({})">Clear filters</button>
+        }
+      </form>
+      @if (filterError()) { <p class="mf-err" role="alert">{{ filterError() }}</p> }
+      @if (filtered()) {
+        <p class="mf-hint">Filters apply to attributable browser visits and their same-day events.</p>
+      }
+
       @if (summary(); as s) {
+        @if (loading() || error()) { <p class="mf-hint">Showing the last successful traffic summary.</p> }
         <p class="mf-range" data-testid="analytics-date-range">
-          Daily data in UTC: {{ s.from }} – {{ s.to }}. Compared with {{ s.comparison.from }} –
-          {{ s.comparison.to }}.
+          Daily data in UTC: {{ s.from }} – {{ s.to }}.
+          @if (s.coverage_from && s.coverage_from > s.from) {
+            Filtered coverage starts {{ s.coverage_from }}.
+          }
+          @if (s.comparison.complete === false) {
+            The previous-period comparison needs more measured days.
+          } @else {
+            Compared with {{ s.comparison.from }} – {{ s.comparison.to }}.
+          }
           @if (s.data_as_of) {
             Data current through <time [attr.datetime]="s.data_as_of">{{ s.data_as_of }}</time
             >.
@@ -254,7 +297,10 @@ import { AcquisitionPanel } from './acquisition';
       }
 
       @if (businessId() && siteId()) {
-        <mf-acquisition [businessId]="businessId()" [siteId]="siteId()" [days]="days()" />
+        <mf-acquisition [businessId]="businessId()" [siteId]="siteId()" [days]="days()" [filters]="filters()" />
+        <mf-pages-by-country [businessId]="businessId()" [siteId]="siteId()" [days]="days()"
+          [filters]="filters()" (countrySelected)="selectCountry($event)" />
+        <mf-conversions [businessId]="businessId()" [siteId]="siteId()" [days]="days()" [filters]="filters()" />
       }
 
       <div data-testid="country-status" role="status">
@@ -390,6 +436,10 @@ import { AcquisitionPanel } from './acquisition';
 })
 export class AnalyticsDashboardComponent implements OnInit {
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
+  private summaryRequest?: Subscription;
+  protected readonly channelOptions = Object.entries(channelLabels);
   private api = inject(AnalyticsService);
 
   // Exposed so the template can call Math.max in the bar width expression.
@@ -398,6 +448,12 @@ export class AnalyticsDashboardComponent implements OnInit {
   businessId = signal('');
   siteId = signal('');
   days = signal(30);
+  filters = signal<AnalyticsFilters>({});
+  draftCountry = signal('');
+  draftChannel = signal('');
+  draftLanding = signal('');
+  filterError = signal('');
+  filtered = computed(() => Object.values(this.filters()).some(Boolean));
   chartMetric = signal<'pageviews' | 'visitors'>('pageviews');
   summary = signal<AnalyticsSummary | null>(null);
   loading = signal(false);
@@ -477,7 +533,7 @@ export class AnalyticsDashboardComponent implements OnInit {
       {
         label: 'Pageviews',
         value: summary.pageviews.toLocaleString(),
-        change: this.percentChangeLabel(
+        change: summary.comparison.complete === false ? undefined : this.percentChangeLabel(
           summary.comparison.pageviews_change_percent,
           summary.comparison.pageviews,
         ),
@@ -486,7 +542,7 @@ export class AnalyticsDashboardComponent implements OnInit {
       {
         label: 'Average daily visitors',
         value: summary.average_daily_visitors.toFixed(1),
-        change: this.percentChangeLabel(
+        change: summary.comparison.complete === false ? undefined : this.percentChangeLabel(
           summary.comparison.average_daily_visitors_change_percent,
           summary.comparison.average_daily_visitors,
           1,
@@ -497,7 +553,7 @@ export class AnalyticsDashboardComponent implements OnInit {
       {
         label: 'Direct traffic share',
         value: `${summary.direct_share.toFixed(1)}%`,
-        change: this.pointChangeLabel(
+        change: summary.comparison.complete === false ? undefined : this.pointChangeLabel(
           summary.comparison.direct_share_change_percentage_points,
           summary.comparison.direct_share,
         ),
@@ -519,9 +575,67 @@ export class AnalyticsDashboardComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.businessId.set(this.route.snapshot.paramMap.get('businessId') ?? '');
-    this.siteId.set(this.route.snapshot.paramMap.get('siteId') ?? '');
-    this.reload();
+    const render = (path: ParamMap, query?: ParamMap) => {
+      const business = path.get('businessId') ?? '';
+      const site = path.get('siteId') ?? '';
+      if (this.businessId() !== business || this.siteId() !== site) {
+        this.summary.set(null);
+      }
+      this.businessId.set(business);
+      this.siteId.set(site);
+      const current: AnalyticsFilters = {
+        country: query?.get('country') ?? undefined,
+        channel: query?.get('channel') ?? undefined,
+        landing_path: query?.get('landing_path') ?? undefined,
+      };
+      this.filters.set(current);
+      this.draftCountry.set(current.country ?? '');
+      this.draftChannel.set(current.channel ?? '');
+      this.draftLanding.set(current.landing_path ?? '');
+      this.reload();
+    };
+    if (this.route.paramMap && this.route.queryParamMap) {
+      combineLatest([this.route.paramMap, this.route.queryParamMap])
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(([path, query]) => render(path, query));
+    } else {
+      render(this.route.snapshot.paramMap);
+    }
+  }
+
+  applyFilters(): void {
+    const country = this.draftCountry().trim();
+    const path = this.draftLanding().trim();
+    if (country && country !== 'unknown' && !/^[a-z]{2}$/i.test(country)) {
+      this.filterError.set('Enter a two-letter country code or unknown.');
+      return;
+    }
+    if (path && (!path.startsWith('/') || /[?#]/.test(path))) {
+      this.filterError.set('Enter a path beginning with /.');
+      return;
+    }
+    this.setFilters({
+      country: country === 'unknown' ? country : country.toUpperCase(),
+      channel: this.draftChannel(),
+      landing_path: path === '/' ? path : path.replace(/\/+$/, ''),
+    });
+  }
+
+  selectCountry(country: string): void {
+    this.setFilters({ ...this.filters(), country: country || 'unknown' });
+  }
+
+  setFilters(filters: AnalyticsFilters): void {
+    this.filterError.set('');
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParamsHandling: 'merge',
+      queryParams: {
+        country: filters.country || null,
+        channel: filters.channel || null,
+        landing_path: filters.landing_path || null,
+      },
+    });
   }
 
   setDays(d: number | string): void {
@@ -534,14 +648,15 @@ export class AnalyticsDashboardComponent implements OnInit {
     const site = this.siteId();
     if (!biz || !site) return;
     this.loading.set(true);
-    this.api.summary(biz, site, this.days()).subscribe({
+    this.summaryRequest?.unsubscribe();
+    this.summaryRequest = this.api.summary(biz, site, this.days(), this.filters())
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (s) => {
         this.summary.set(s);
         this.error.set('');
         this.loading.set(false);
       },
       error: () => {
-        this.summary.set(null);
         this.error.set('Could not load analytics');
         this.loading.set(false);
       },

@@ -18,6 +18,7 @@ import { convertModel, type JsonValue } from '../model-support.js';
 export interface AnalyticsSummaryComparison {
     averageDailyVisitors: number;
     averageDailyVisitorsChangePercent: number | null;
+    complete?: boolean;
     directPageviews: bigint;
     directShare: number;
     directShareChangePercentagePoints: number;

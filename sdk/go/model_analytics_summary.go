@@ -15,6 +15,7 @@ type AnalyticsSummary struct {
 	AverageDailyVisitors float64                      `json:"average_daily_visitors"`
 	Breakdowns           AnalyticsBreakdowns          `json:"breakdowns"`
 	Comparison           AnalyticsSummaryComparison   `json:"comparison"`
+	CoverageFrom         Optional[Date]               `json:"coverage_from,omitzero"`
 	DataAsOf             Optional[time.Time]          `json:"data_as_of,omitzero"`
 	DirectPageviews      int64                        `json:"direct_pageviews"`
 	DirectShare          float64                      `json:"direct_share"`
@@ -53,7 +54,7 @@ func (o *AnalyticsSummary) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	if err := nonNullFields(fields, "average_daily_visitors", "breakdowns", "comparison", "direct_pageviews", "direct_share", "from", "pageviews", "property_breakdowns", "series", "to", "top_pages", "top_referrers", "visitors"); err != nil {
+	if err := nonNullFields(fields, "average_daily_visitors", "breakdowns", "comparison", "coverage_from", "direct_pageviews", "direct_share", "from", "pageviews", "property_breakdowns", "series", "to", "top_pages", "top_referrers", "visitors"); err != nil {
 		return err
 	}
 	type plain AnalyticsSummary

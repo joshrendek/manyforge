@@ -110,6 +110,12 @@ describe('AnalyticsDashboardComponent', () => {
     for (const req of mock.match(({ url }) => url.endsWith('/acquisition'))) {
       if (!req.cancelled) req.flush({ coverage_from: summary.to, series: [] });
     }
+    for (const req of mock.match(({ url }) => url.endsWith('/goals'))) {
+      if (!req.cancelled) req.flush({ goals: [], funnel: null, more_goals: false });
+    }
+    for (const req of mock.match(({ url }) => url.endsWith('/pages-by-country'))) {
+      if (!req.cancelled) req.flush({ measured: false, coverage_from: summary.to, data_as_of: null, rows: [] });
+    }
     mock.verify();
   });
 

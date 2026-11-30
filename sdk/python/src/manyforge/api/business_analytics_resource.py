@@ -21,6 +21,7 @@ from typing import Optional
 from typing_extensions import Annotated
 from uuid import UUID
 from manyforge.models.analytics_summary import AnalyticsSummary
+from manyforge.models.get_analytics_summary_channel_enum import GetAnalyticsSummaryChannelEnum
 
 class BusinessAnalyticsResource:
     def __init__(self, transport: SyncTransport, bindings: Mapping[str, str] | None = None) -> None:
@@ -34,6 +35,12 @@ class BusinessAnalyticsResource:
         client_id: UUID,
 
         days: int | UnsetType = UNSET,
+
+        country: str | UnsetType = UNSET,
+
+        channel: GetAnalyticsSummaryChannelEnum | UnsetType = UNSET,
+
+        landing_path: str | UnsetType = UNSET,
 
         request_options: RequestOptions | None = None,
     ) -> AnalyticsSummary:
@@ -49,6 +56,9 @@ class BusinessAnalyticsResource:
             query=(
                 QueryParameter("client_id", client_id, "form", True),
                 QueryParameter("days", days, "form", True),
+                QueryParameter("country", country, "form", True),
+                QueryParameter("channel", channel, "form", True),
+                QueryParameter("landing_path", landing_path, "form", True),
             ),
             headers={
             },
@@ -74,6 +84,12 @@ class AsyncBusinessAnalyticsResource:
 
         days: int | UnsetType = UNSET,
 
+        country: str | UnsetType = UNSET,
+
+        channel: GetAnalyticsSummaryChannelEnum | UnsetType = UNSET,
+
+        landing_path: str | UnsetType = UNSET,
+
         request_options: RequestOptions | None = None,
     ) -> AnalyticsSummary:
         request = Request(
@@ -88,6 +104,9 @@ class AsyncBusinessAnalyticsResource:
             query=(
                 QueryParameter("client_id", client_id, "form", True),
                 QueryParameter("days", days, "form", True),
+                QueryParameter("country", country, "form", True),
+                QueryParameter("channel", channel, "form", True),
+                QueryParameter("landing_path", landing_path, "form", True),
             ),
             headers={
             },

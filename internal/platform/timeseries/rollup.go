@@ -83,6 +83,7 @@ var rollupSpecs = []rollupSpec{
 	{function: "rollup_analytics_properties", state: "analytics_properties"},
 	{function: "rollup_analytics_site_health", state: "analytics_site_health"},
 	{function: "rollup_analytics_acquisition", state: "analytics_acquisition"},
+	{function: "rollup_analytics_segments", state: "analytics_segments"},
 }
 
 // SweepOnce advances every rollup by one window and returns the total bucket rows written. A

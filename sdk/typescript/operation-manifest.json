@@ -763,6 +763,14 @@
     "audience": "management",
     "businessParam": "id",
     "method": "create",
+    "operationId": "createAnalyticsGoal",
+    "pagination": null,
+    "resource": "analyticsGoals"
+  },
+  {
+    "audience": "management",
+    "businessParam": "id",
+    "method": "create",
     "operationId": "createAutomation",
     "pagination": null,
     "resource": "automations"
@@ -1098,6 +1106,14 @@
   {
     "audience": "management",
     "businessParam": "id",
+    "method": "edit",
+    "operationId": "editAnalyticsGoal",
+    "pagination": null,
+    "resource": "analyticsGoals"
+  },
+  {
+    "audience": "management",
+    "businessParam": "id",
     "method": "create",
     "operationId": "enrollAutomationSubscriber",
     "pagination": null,
@@ -1161,11 +1177,27 @@
   },
   {
     "audience": "management",
+    "businessParam": "id",
+    "method": "get",
+    "operationId": "getAnalyticsConversions",
+    "pagination": null,
+    "resource": "analyticsConversions"
+  },
+  {
+    "audience": "management",
     "businessParam": null,
     "method": "get",
     "operationId": "getAnalyticsOverview",
     "pagination": null,
     "resource": "analytics"
+  },
+  {
+    "audience": "management",
+    "businessParam": "id",
+    "method": "get",
+    "operationId": "getAnalyticsPagesByCountry",
+    "pagination": null,
+    "resource": "analyticsPageCountries"
   },
   {
     "audience": "management",
@@ -1451,6 +1483,14 @@
     "operationId": "listAgents",
     "pagination": null,
     "resource": "agents"
+  },
+  {
+    "audience": "management",
+    "businessParam": "id",
+    "method": "list",
+    "operationId": "listAnalyticsGoals",
+    "pagination": null,
+    "resource": "analyticsGoals"
   },
   {
     "audience": "management",
@@ -1961,6 +2001,14 @@
     "operationId": "sendSupportPortalVerification",
     "pagination": null,
     "resource": "support.portal.contact"
+  },
+  {
+    "audience": "management",
+    "businessParam": "id",
+    "method": "set",
+    "operationId": "setAnalyticsFunnel",
+    "pagination": null,
+    "resource": "analyticsFunnel"
   },
   {
     "audience": "management",

@@ -34,8 +34,8 @@ import java.util.Arrays;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.NONE, getterVisibility = JsonAutoDetect.Visibility.NONE, isGetterVisibility = JsonAutoDetect.Visibility.NONE, setterVisibility = JsonAutoDetect.Visibility.NONE)
-@JsonPropertyOrder({ "average_daily_visitors", "average_daily_visitors_change_percent", "direct_pageviews", "direct_share", "direct_share_change_percentage_points", "from", "pageviews", "pageviews_change_percent", "to" })
-@com.manyforge.sdk.ModelShape(required = { "average_daily_visitors", "average_daily_visitors_change_percent", "direct_pageviews", "direct_share", "direct_share_change_percentage_points", "from", "pageviews", "pageviews_change_percent", "to",  }, nonNullable = { "average_daily_visitors", "direct_pageviews", "direct_share", "direct_share_change_percentage_points", "from", "pageviews", "to",  })
+@JsonPropertyOrder({ "average_daily_visitors", "average_daily_visitors_change_percent", "complete", "direct_pageviews", "direct_share", "direct_share_change_percentage_points", "from", "pageviews", "pageviews_change_percent", "to" })
+@com.manyforge.sdk.ModelShape(required = { "average_daily_visitors", "average_daily_visitors_change_percent", "direct_pageviews", "direct_share", "direct_share_change_percentage_points", "from", "pageviews", "pageviews_change_percent", "to",  }, nonNullable = { "average_daily_visitors", "complete", "direct_pageviews", "direct_share", "direct_share_change_percentage_points", "from", "pageviews", "to",  })
 public class AnalyticsSummaryComparison {
 
   @JsonProperty("average_daily_visitors")
@@ -51,6 +51,13 @@ public class AnalyticsSummaryComparison {
   public Double getAverageDailyVisitorsChangePercent() { return averageDailyVisitorsChangePercent.orElse(null); }
   public JsonNullable<Double> averageDailyVisitorsChangePercentPresence() { return averageDailyVisitorsChangePercent; }
   public AnalyticsSummaryComparison averageDailyVisitorsChangePercent(Double value) { this.averageDailyVisitorsChangePercent = JsonNullable.of(value); return this; }
+
+  @JsonProperty("complete")
+  private JsonNullable<Boolean> complete = JsonNullable.undefined();
+
+  public Boolean getComplete() { return complete.orElse(null); }
+  public JsonNullable<Boolean> completePresence() { return complete; }
+  public AnalyticsSummaryComparison complete(Boolean value) { this.complete = JsonNullable.of(value); return this; }
 
   @JsonProperty("direct_pageviews")
   private JsonNullable<Long> directPageviews = JsonNullable.undefined();
@@ -105,6 +112,7 @@ public class AnalyticsSummaryComparison {
     private final AnalyticsSummaryComparison value = new AnalyticsSummaryComparison();
     public Builder averageDailyVisitors(Double field) { value.averageDailyVisitors(field); return this; }
     public Builder averageDailyVisitorsChangePercent(Double field) { value.averageDailyVisitorsChangePercent(field); return this; }
+    public Builder complete(Boolean field) { value.complete(field); return this; }
     public Builder directPageviews(Long field) { value.directPageviews(field); return this; }
     public Builder directShare(Double field) { value.directShare(field); return this; }
     public Builder directShareChangePercentagePoints(Double field) { value.directShareChangePercentagePoints(field); return this; }

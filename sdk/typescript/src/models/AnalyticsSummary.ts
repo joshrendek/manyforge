@@ -25,6 +25,7 @@ export interface AnalyticsSummary {
     averageDailyVisitors: number;
     breakdowns: AnalyticsBreakdowns;
     comparison: AnalyticsSummaryComparison;
+    coverageFrom?: string;
     dataAsOf: string | null;
     directPageviews: bigint;
     directShare: number;

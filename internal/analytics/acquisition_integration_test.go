@@ -425,15 +425,20 @@ func TestAcquisitionMigrationRollsBackWithExistingEvents(t *testing.T) {
 	e.collectAcquisitionBucket(t, ctx, timeNow())
 	e.collectFull(t, "/before", "", "", humanUA, "192.0.2.14")
 	e.rollup(t, ctx)
-	for _, direction := range []string{"down", "up"} {
-		sql, err := migrations.FS.ReadFile("0159_analytics_acquisition." + direction + ".sql")
+	for _, migration := range []string{
+		"0160_analytics_goals_drilldowns.down.sql",
+		"0159_analytics_acquisition.down.sql",
+		"0159_analytics_acquisition.up.sql",
+		"0160_analytics_goals_drilldowns.up.sql",
+	} {
+		sql, err := migrations.FS.ReadFile(migration)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if _, err := e.tdb.Super.Exec(ctx, string(sql), pgx.QueryExecModeSimpleProtocol); err != nil {
-			t.Fatalf("migration %s: %v", direction, err)
+			t.Fatalf("migration %s: %v", migration, err)
 		}
-		if direction == "down" {
+		if migration == "0159_analytics_acquisition.down.sql" {
 			var written int
 			if err := e.tdb.App.Pool().QueryRow(ctx,
 				"SELECT analytics_collect($1,'/downgraded','','192.0.2.14','test browser',false,'','','','','','','','{}','https://garden.gg')",

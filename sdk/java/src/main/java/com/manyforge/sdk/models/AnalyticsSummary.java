@@ -43,8 +43,8 @@ import java.util.List;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.NONE, getterVisibility = JsonAutoDetect.Visibility.NONE, isGetterVisibility = JsonAutoDetect.Visibility.NONE, setterVisibility = JsonAutoDetect.Visibility.NONE)
-@JsonPropertyOrder({ "average_daily_visitors", "breakdowns", "comparison", "data_as_of", "direct_pageviews", "direct_share", "from", "pageviews", "property_breakdowns", "series", "to", "top_pages", "top_referrers", "visitors" })
-@com.manyforge.sdk.ModelShape(required = { "average_daily_visitors", "breakdowns", "comparison", "data_as_of", "direct_pageviews", "direct_share", "from", "pageviews", "property_breakdowns", "series", "to", "top_pages", "top_referrers", "visitors",  }, nonNullable = { "average_daily_visitors", "breakdowns", "comparison", "direct_pageviews", "direct_share", "from", "pageviews", "property_breakdowns", "series", "to", "top_pages", "top_referrers", "visitors",  })
+@JsonPropertyOrder({ "average_daily_visitors", "breakdowns", "comparison", "coverage_from", "data_as_of", "direct_pageviews", "direct_share", "from", "pageviews", "property_breakdowns", "series", "to", "top_pages", "top_referrers", "visitors" })
+@com.manyforge.sdk.ModelShape(required = { "average_daily_visitors", "breakdowns", "comparison", "data_as_of", "direct_pageviews", "direct_share", "from", "pageviews", "property_breakdowns", "series", "to", "top_pages", "top_referrers", "visitors",  }, nonNullable = { "average_daily_visitors", "breakdowns", "comparison", "coverage_from", "direct_pageviews", "direct_share", "from", "pageviews", "property_breakdowns", "series", "to", "top_pages", "top_referrers", "visitors",  })
 public class AnalyticsSummary {
 
   @JsonProperty("average_daily_visitors")
@@ -67,6 +67,13 @@ public class AnalyticsSummary {
   public AnalyticsSummaryComparison getComparison() { return comparison.orElse(null); }
   public JsonNullable<AnalyticsSummaryComparison> comparisonPresence() { return comparison; }
   public AnalyticsSummary comparison(AnalyticsSummaryComparison value) { this.comparison = JsonNullable.of(value); return this; }
+
+  @JsonProperty("coverage_from")
+  private JsonNullable<LocalDate> coverageFrom = JsonNullable.undefined();
+
+  public LocalDate getCoverageFrom() { return coverageFrom.orElse(null); }
+  public JsonNullable<LocalDate> coverageFromPresence() { return coverageFrom; }
+  public AnalyticsSummary coverageFrom(LocalDate value) { this.coverageFrom = JsonNullable.of(value); return this; }
 
   @JsonProperty("data_as_of")
   private JsonNullable<OffsetDateTime> dataAsOf = JsonNullable.undefined();
@@ -150,6 +157,7 @@ public class AnalyticsSummary {
     public Builder averageDailyVisitors(Double field) { value.averageDailyVisitors(field); return this; }
     public Builder breakdowns(AnalyticsBreakdowns field) { value.breakdowns(field); return this; }
     public Builder comparison(AnalyticsSummaryComparison field) { value.comparison(field); return this; }
+    public Builder coverageFrom(LocalDate field) { value.coverageFrom(field); return this; }
     public Builder dataAsOf(OffsetDateTime field) { value.dataAsOf(field); return this; }
     public Builder directPageviews(Long field) { value.directPageviews(field); return this; }
     public Builder directShare(Double field) { value.directShare(field); return this; }

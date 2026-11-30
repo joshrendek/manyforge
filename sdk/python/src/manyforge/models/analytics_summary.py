@@ -33,6 +33,7 @@ class AnalyticsSummary(Model):
     average_daily_visitors: float = Field(..., alias="average_daily_visitors")
     breakdowns: AnalyticsBreakdowns = Field(..., alias="breakdowns")
     comparison: AnalyticsSummaryComparison = Field(..., alias="comparison")
+    coverage_from: date | UnsetType = Field(default=UNSET, alias="coverage_from")
     data_as_of: datetime | None = Field(..., alias="data_as_of")
     direct_pageviews: StrictInt = Field(..., alias="direct_pageviews")
     direct_share: float = Field(..., alias="direct_share")
