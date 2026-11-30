@@ -5938,20 +5938,6 @@
           "alias": false,
           "kind": "type",
           "members": {
-            "Acquisition": {
-              "embedded": false,
-              "json": "",
-              "kind": "field",
-              "required": false,
-              "type": "*github.com/joshrendek/manyforge/sdk/go.BusinessAnalyticsAcquisitionResource"
-            },
-            "BrowserSigning": {
-              "embedded": false,
-              "json": "",
-              "kind": "field",
-              "required": false,
-              "type": "*github.com/joshrendek/manyforge/sdk/go.BusinessAnalyticsBrowserSigningResource"
-            },
             "PropertyRules": {
               "embedded": false,
               "json": "",
@@ -12337,6 +12323,20 @@
               "kind": "field",
               "required": false,
               "type": "*github.com/joshrendek/manyforge/sdk/go.BusinessAnalyticsResource"
+            },
+            "AnalyticsAcquisition": {
+              "embedded": false,
+              "json": "",
+              "kind": "field",
+              "required": false,
+              "type": "*github.com/joshrendek/manyforge/sdk/go.BusinessAnalyticsAcquisitionResource"
+            },
+            "AnalyticsBrowserSigning": {
+              "embedded": false,
+              "json": "",
+              "kind": "field",
+              "required": false,
+              "type": "*github.com/joshrendek/manyforge/sdk/go.BusinessAnalyticsBrowserSigningResource"
             },
             "Approvals": {
               "embedded": false,
@@ -52844,6 +52844,28 @@
                 }
               ]
             },
+            "analyticsAcquisition": {
+              "kind": "method",
+              "required": false,
+              "signatures": [
+                {
+                  "params": [],
+                  "returns": "public com.manyforge.sdk.Resources$BusinessAnalyticsAcquisition",
+                  "throws": ""
+                }
+              ]
+            },
+            "analyticsBrowserSigning": {
+              "kind": "method",
+              "required": false,
+              "signatures": [
+                {
+                  "params": [],
+                  "returns": "public com.manyforge.sdk.Resources$BusinessAnalyticsBrowserSigning",
+                  "throws": ""
+                }
+              ]
+            },
             "approvals": {
               "kind": "method",
               "required": false,
@@ -53467,28 +53489,6 @@
                     }
                   ],
                   "returns": "public",
-                  "throws": ""
-                }
-              ]
-            },
-            "acquisition": {
-              "kind": "method",
-              "required": false,
-              "signatures": [
-                {
-                  "params": [],
-                  "returns": "public com.manyforge.sdk.Resources$BusinessAnalyticsAcquisition",
-                  "throws": ""
-                }
-              ]
-            },
-            "browserSigning": {
-              "kind": "method",
-              "required": false,
-              "signatures": [
-                {
-                  "params": [],
-                  "returns": "public com.manyforge.sdk.Resources$BusinessAnalyticsBrowserSigning",
                   "throws": ""
                 }
               ]
@@ -363275,6 +363275,18 @@
               "required": false,
               "type": "manyforge.resources.AsyncBusinessAnalyticsScope"
             },
+            "analytics_acquisition": {
+              "kind": "property",
+              "readonly": true,
+              "required": false,
+              "type": "manyforge.resources.AsyncBusinessAnalyticsAcquisitionScope"
+            },
+            "analytics_browser_signing": {
+              "kind": "property",
+              "readonly": true,
+              "required": false,
+              "type": "manyforge.resources.AsyncBusinessAnalyticsBrowserSigningScope"
+            },
             "approvals": {
               "kind": "property",
               "readonly": true,
@@ -364385,6 +364397,18 @@
               "readonly": true,
               "required": false,
               "type": "manyforge.resources.BusinessAnalyticsScope"
+            },
+            "analytics_acquisition": {
+              "kind": "property",
+              "readonly": true,
+              "required": false,
+              "type": "manyforge.resources.BusinessAnalyticsAcquisitionScope"
+            },
+            "analytics_browser_signing": {
+              "kind": "property",
+              "readonly": true,
+              "required": false,
+              "type": "manyforge.resources.BusinessAnalyticsBrowserSigningScope"
             },
             "approvals": {
               "kind": "property",
@@ -580656,18 +580680,6 @@
                 }
               ]
             },
-            "acquisition": {
-              "kind": "property",
-              "readonly": true,
-              "required": false,
-              "type": "manyforge.resources.AsyncBusinessAnalyticsAcquisitionScope"
-            },
-            "browser_signing": {
-              "kind": "property",
-              "readonly": true,
-              "required": false,
-              "type": "manyforge.resources.AsyncBusinessAnalyticsBrowserSigningScope"
-            },
             "get": {
               "binding": "instance",
               "kind": "method",
@@ -593660,6 +593672,18 @@
               "required": false,
               "type": "manyforge.resources.AsyncBusinessAnalyticsScope"
             },
+            "analytics_acquisition": {
+              "kind": "property",
+              "readonly": true,
+              "required": false,
+              "type": "manyforge.resources.AsyncBusinessAnalyticsAcquisitionScope"
+            },
+            "analytics_browser_signing": {
+              "kind": "property",
+              "readonly": true,
+              "required": false,
+              "type": "manyforge.resources.AsyncBusinessAnalyticsBrowserSigningScope"
+            },
             "approvals": {
               "kind": "property",
               "readonly": true,
@@ -603577,18 +603601,6 @@
                   "returns": "None"
                 }
               ]
-            },
-            "acquisition": {
-              "kind": "property",
-              "readonly": true,
-              "required": false,
-              "type": "manyforge.resources.BusinessAnalyticsAcquisitionScope"
-            },
-            "browser_signing": {
-              "kind": "property",
-              "readonly": true,
-              "required": false,
-              "type": "manyforge.resources.BusinessAnalyticsBrowserSigningScope"
             },
             "get": {
               "binding": "instance",
@@ -616581,6 +616593,18 @@
               "readonly": true,
               "required": false,
               "type": "manyforge.resources.BusinessAnalyticsScope"
+            },
+            "analytics_acquisition": {
+              "kind": "property",
+              "readonly": true,
+              "required": false,
+              "type": "manyforge.resources.BusinessAnalyticsAcquisitionScope"
+            },
+            "analytics_browser_signing": {
+              "kind": "property",
+              "readonly": true,
+              "required": false,
+              "type": "manyforge.resources.BusinessAnalyticsBrowserSigningScope"
             },
             "approvals": {
               "kind": "property",
@@ -658333,7 +658357,19 @@
               "kind": "field",
               "readonly": true,
               "required": true,
-              "type": "Readonly<BusinessAnalyticsApi> & { readonly acquisition: Readonly<BusinessAnalyticsAcquisitionApi>; readonly browserSigning: Readonly<BusinessAnalyticsBrowserSigningApi>; readonly propertyRules: Readonly<BusinessAnalyticsPropertyRulesApi>; }"
+              "type": "Readonly<BusinessAnalyticsApi> & { readonly propertyRules: Readonly<BusinessAnalyticsPropertyRulesApi>; }"
+            },
+            "analyticsAcquisition": {
+              "kind": "field",
+              "readonly": true,
+              "required": true,
+              "type": "Readonly<BusinessAnalyticsAcquisitionApi>"
+            },
+            "analyticsBrowserSigning": {
+              "kind": "field",
+              "readonly": true,
+              "required": true,
+              "type": "Readonly<BusinessAnalyticsBrowserSigningApi>"
             },
             "approvals": {
               "kind": "field",
@@ -764161,7 +764197,19 @@
               "kind": "field",
               "readonly": true,
               "required": true,
-              "type": "Readonly<BusinessAnalyticsApi> & { readonly acquisition: Readonly<BusinessAnalyticsAcquisitionApi>; readonly browserSigning: Readonly<BusinessAnalyticsBrowserSigningApi>; readonly propertyRules: Readonly<BusinessAnalyticsPropertyRulesApi>; }"
+              "type": "Readonly<BusinessAnalyticsApi> & { readonly propertyRules: Readonly<BusinessAnalyticsPropertyRulesApi>; }"
+            },
+            "analyticsAcquisition": {
+              "kind": "field",
+              "readonly": true,
+              "required": true,
+              "type": "Readonly<BusinessAnalyticsAcquisitionApi>"
+            },
+            "analyticsBrowserSigning": {
+              "kind": "field",
+              "readonly": true,
+              "required": true,
+              "type": "Readonly<BusinessAnalyticsBrowserSigningApi>"
             },
             "approvals": {
               "kind": "field",

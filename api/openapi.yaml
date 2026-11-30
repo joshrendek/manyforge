@@ -13769,7 +13769,7 @@ paths:
         default:
           description: Unexpected HTTP response, including a non-JSON proxy or transport error.
       x-manyforge-audience: management
-      x-manyforge-resource: analytics.acquisition
+      x-manyforge-resource: analyticsAcquisition
       x-manyforge-method: get
       x-manyforge-business-param: id
       tags:
@@ -13826,7 +13826,7 @@ paths:
         default:
           description: Unexpected HTTP response, including a non-JSON proxy or transport error.
       x-manyforge-audience: management
-      x-manyforge-resource: analytics.browserSigning
+      x-manyforge-resource: analyticsBrowserSigning
       x-manyforge-method: get
       x-manyforge-business-param: id
       tags:
@@ -13882,7 +13882,7 @@ paths:
         default:
           description: Unexpected HTTP response, including a non-JSON proxy or transport error.
       x-manyforge-audience: management
-      x-manyforge-resource: analytics.browserSigning
+      x-manyforge-resource: analyticsBrowserSigning
       x-manyforge-method: rotate
       x-manyforge-business-param: id
       tags:
@@ -13938,7 +13938,7 @@ paths:
         default:
           description: Unexpected HTTP response, including a non-JSON proxy or transport error.
       x-manyforge-audience: management
-      x-manyforge-resource: analytics.browserSigning
+      x-manyforge-resource: analyticsBrowserSigning
       x-manyforge-method: disable
       x-manyforge-business-param: id
       tags:

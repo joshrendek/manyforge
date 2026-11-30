@@ -1979,7 +1979,7 @@ func TestPropertyRules_ReplacementSerializesWithCollection(t *testing.T) {
 			    SELECT 1
 			      FROM pg_stat_activity
 			     WHERE datname = current_database()
-			       AND query LIKE '%analytics_collect(%'
+			       AND query LIKE 'SELECT analytics_collect_attributed(%'
 			       AND wait_event_type = 'Lock'
 			)`,
 		).Scan(&waitingOnLock); err != nil {

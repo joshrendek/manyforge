@@ -1065,7 +1065,7 @@
   },
   {
     "operationId": "disableAnalyticsBrowserSigning",
-    "resource": "analytics.browserSigning",
+    "resource": "analyticsBrowserSigning",
     "method": "disable",
     "audience": "management",
     "businessParam": "id",
@@ -1145,7 +1145,7 @@
   },
   {
     "operationId": "getAnalyticsAcquisition",
-    "resource": "analytics.acquisition",
+    "resource": "analyticsAcquisition",
     "method": "get",
     "audience": "management",
     "businessParam": "id",
@@ -1153,7 +1153,7 @@
   },
   {
     "operationId": "getAnalyticsBrowserSigningStatus",
-    "resource": "analytics.browserSigning",
+    "resource": "analyticsBrowserSigning",
     "method": "get",
     "audience": "management",
     "businessParam": "id",
@@ -1932,7 +1932,7 @@
   },
   {
     "operationId": "rotateAnalyticsBrowserSigningSecret",
-    "resource": "analytics.browserSigning",
+    "resource": "analyticsBrowserSigning",
     "method": "rotate",
     "audience": "management",
     "businessParam": "id",

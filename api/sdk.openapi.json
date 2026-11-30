@@ -15255,7 +15255,7 @@
         "x-manyforge-audience": "management",
         "x-manyforge-business-param": "id",
         "x-manyforge-method": "get",
-        "x-manyforge-resource": "analytics.acquisition"
+        "x-manyforge-resource": "analyticsAcquisition"
       }
     },
     "/api/v1/businesses/{id}/analytics/sites/{clientID}/property-rules": {
@@ -15540,7 +15540,7 @@
         "x-manyforge-audience": "management",
         "x-manyforge-business-param": "id",
         "x-manyforge-method": "disable",
-        "x-manyforge-resource": "analytics.browserSigning"
+        "x-manyforge-resource": "analyticsBrowserSigning"
       },
       "get": {
         "description": "Requires telemetry.read. Returns whether the dedicated forwarding secret is enabled.",
@@ -15627,7 +15627,7 @@
         "x-manyforge-audience": "management",
         "x-manyforge-business-param": "id",
         "x-manyforge-method": "get",
-        "x-manyforge-resource": "analytics.browserSigning"
+        "x-manyforge-resource": "analyticsBrowserSigning"
       },
       "post": {
         "description": "Requires telemetry.write. Returns the new plaintext secret once. The previous secret stops working immediately.",
@@ -15714,7 +15714,7 @@
         "x-manyforge-audience": "management",
         "x-manyforge-business-param": "id",
         "x-manyforge-method": "rotate",
-        "x-manyforge-resource": "analytics.browserSigning"
+        "x-manyforge-resource": "analyticsBrowserSigning"
       }
     },
     "/api/v1/businesses/{id}/analytics/summary": {

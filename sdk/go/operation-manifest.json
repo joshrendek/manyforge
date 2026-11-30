@@ -1069,7 +1069,7 @@
     "method": "disable",
     "operationId": "disableAnalyticsBrowserSigning",
     "pagination": null,
-    "resource": "analytics.browserSigning"
+    "resource": "analyticsBrowserSigning"
   },
   {
     "audience": "management",
@@ -1149,7 +1149,7 @@
     "method": "get",
     "operationId": "getAnalyticsAcquisition",
     "pagination": null,
-    "resource": "analytics.acquisition"
+    "resource": "analyticsAcquisition"
   },
   {
     "audience": "management",
@@ -1157,7 +1157,7 @@
     "method": "get",
     "operationId": "getAnalyticsBrowserSigningStatus",
     "pagination": null,
-    "resource": "analytics.browserSigning"
+    "resource": "analyticsBrowserSigning"
   },
   {
     "audience": "management",
@@ -1936,7 +1936,7 @@
     "method": "rotate",
     "operationId": "rotateAnalyticsBrowserSigningSecret",
     "pagination": null,
-    "resource": "analytics.browserSigning"
+    "resource": "analyticsBrowserSigning"
   },
   {
     "audience": "management",
