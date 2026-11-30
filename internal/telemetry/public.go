@@ -143,6 +143,14 @@ func (h *PublicHandler) ingest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if client.kind == KindAnalytics {
+		events, linked, mixed, valid := readLinkedBatch(body)
+		if linked {
+			h.ingestBrowserLinked(w, r, client, key, body, events, mixed, valid)
+			return
+		}
+	}
+
 	// Signature handling is driven by the client's OPT-IN require_signature flag, never by the mere
 	// presence of a secret. Gating on "has a secret" would force every embeddable mfk_ SDK key into
 	// signed mode the moment a master key is configured for the deployment — and the mfs_ secret

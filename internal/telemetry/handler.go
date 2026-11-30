@@ -22,11 +22,14 @@ func NewHandler(svc *Service) *Handler { return &Handler{Svc: svc} }
 // ReadRoutes mounts the authenticated read endpoints (gated on telemetry.read by the caller).
 func (h *Handler) ReadRoutes(r chi.Router) {
 	r.Get("/businesses/{id}/telemetry/clients", h.list)
+	r.Get("/businesses/{id}/analytics/sites/{clientID}/signing-secret", h.browserSigningStatus)
 }
 
 // WriteRoutes mounts the authenticated write endpoints (gated on telemetry.write by the caller).
 func (h *Handler) WriteRoutes(r chi.Router) {
 	r.Post("/businesses/{id}/telemetry/clients", h.create)
+	r.Post("/businesses/{id}/analytics/sites/{clientID}/signing-secret", h.browserSigningChange)
+	r.Delete("/businesses/{id}/analytics/sites/{clientID}/signing-secret", h.browserSigningChange)
 	r.Put("/businesses/{id}/telemetry/clients/{clientID}/allowed-origins", h.setAllowedOrigins)
 	r.Post("/businesses/{id}/telemetry/clients/{clientID}/revoke", h.revoke)
 	r.Get("/businesses/{id}/telemetry/clients/{clientID}/move-targets", h.moveTargets)

@@ -159,9 +159,74 @@ export interface AnalyticsPropertyRule extends AnalyticsPropertyRuleInput {
   enabled_at: string;
 }
 
+export interface AcquisitionCounts {
+  visits: number;
+  matched_visits: number;
+}
+
+export interface AcquisitionReport {
+  from: string;
+  to: string;
+  timezone: string;
+  coverage_from: string;
+  data_as_of: string | null;
+  visits: number;
+  series: { date: string; visits: number }[];
+  landing_count: number;
+  landing_pages: (AcquisitionCounts & {
+    path: string;
+    referrer_count: number;
+    referrers: (AcquisitionCounts & { host: string })[];
+  })[];
+  channels: (AcquisitionCounts & { channel: string; visitors: number })[];
+  event_names: string[];
+  event_name: string;
+  matched_events: number;
+  matched_visits: number;
+  unmatched_events: number;
+}
+
+export interface BrowserSigningStatus {
+  enabled: boolean;
+  secret?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AnalyticsService {
   private http = inject(HttpClient);
+
+  acquisition(
+    businessId: string,
+    siteId: string,
+    days: number,
+    eventName: string,
+  ): Observable<AcquisitionReport> {
+    const params: Record<string, string | number> = { days };
+    if (eventName) params['event_name'] = eventName;
+    return this.http.get<AcquisitionReport>(
+      `/api/v1/businesses/${businessId}/analytics/sites/${siteId}/acquisition`,
+      { params },
+    );
+  }
+
+  browserSigningStatus(businessId: string, siteId: string): Observable<BrowserSigningStatus> {
+    return this.http.get<BrowserSigningStatus>(this.browserSigningURL(businessId, siteId));
+  }
+
+  setBrowserSigning(
+    businessId: string,
+    siteId: string,
+    enable: boolean,
+  ): Observable<BrowserSigningStatus> {
+    const url = this.browserSigningURL(businessId, siteId);
+    return enable
+      ? this.http.post<BrowserSigningStatus>(url, {})
+      : this.http.delete<BrowserSigningStatus>(url);
+  }
+
+  private browserSigningURL(businessId: string, siteId: string): string {
+    return `/api/v1/businesses/${businessId}/analytics/sites/${siteId}/signing-secret`;
+  }
 
   listClients(businessId: string): Observable<{ clients: TelemetryClient[] }> {
     return this.http.get<{ clients: TelemetryClient[] }>(

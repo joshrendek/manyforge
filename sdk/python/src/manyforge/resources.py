@@ -14,6 +14,8 @@ from manyforge.api.business_ai_credentials_resource import BusinessAiCredentials
 from manyforge.api.business_ai_credentials_codex_models_resource import BusinessAiCredentialsCodexModelsResource, AsyncBusinessAiCredentialsCodexModelsResource
 from manyforge.api.business_ai_credentials_codex_pkce_resource import BusinessAiCredentialsCodexPkceResource, AsyncBusinessAiCredentialsCodexPkceResource
 from manyforge.api.business_analytics_resource import BusinessAnalyticsResource, AsyncBusinessAnalyticsResource
+from manyforge.api.business_analytics_acquisition_resource import BusinessAnalyticsAcquisitionResource, AsyncBusinessAnalyticsAcquisitionResource
+from manyforge.api.business_analytics_browser_signing_resource import BusinessAnalyticsBrowserSigningResource, AsyncBusinessAnalyticsBrowserSigningResource
 from manyforge.api.business_analytics_property_rules_resource import BusinessAnalyticsPropertyRulesResource, AsyncBusinessAnalyticsPropertyRulesResource
 from manyforge.api.business_approvals_resource import BusinessApprovalsResource, AsyncBusinessApprovalsResource
 from manyforge.api.business_audit_resource import BusinessAuditResource, AsyncBusinessAuditResource
@@ -405,6 +407,14 @@ class BusinessScope(object):
         return BusinessAnalyticsScope(self._transport, self._bindings)
 
     @property
+    def analytics_acquisition(self) -> BusinessAnalyticsAcquisitionScope:
+        return BusinessAnalyticsAcquisitionScope(self._transport, self._bindings)
+
+    @property
+    def analytics_browser_signing(self) -> BusinessAnalyticsBrowserSigningScope:
+        return BusinessAnalyticsBrowserSigningScope(self._transport, self._bindings)
+
+    @property
     def approvals(self) -> BusinessApprovalsScope:
         return BusinessApprovalsScope(self._transport, self._bindings)
 
@@ -540,6 +550,16 @@ class BusinessAnalyticsScope(BusinessAnalyticsResource):
     @property
     def property_rules(self) -> BusinessAnalyticsPropertyRulesScope:
         return BusinessAnalyticsPropertyRulesScope(self._transport, self._bindings)
+
+class BusinessAnalyticsAcquisitionScope(BusinessAnalyticsAcquisitionResource):
+    def __init__(self, transport: SyncTransport, bindings: Mapping[str, str] | None = None) -> None:
+        self._transport = transport
+        self._bindings = MappingProxyType(dict(bindings or {}))
+
+class BusinessAnalyticsBrowserSigningScope(BusinessAnalyticsBrowserSigningResource):
+    def __init__(self, transport: SyncTransport, bindings: Mapping[str, str] | None = None) -> None:
+        self._transport = transport
+        self._bindings = MappingProxyType(dict(bindings or {}))
 
 class BusinessApprovalsScope(BusinessApprovalsResource):
     def __init__(self, transport: SyncTransport, bindings: Mapping[str, str] | None = None) -> None:
@@ -1259,6 +1279,14 @@ class AsyncBusinessScope(object):
         return AsyncBusinessAnalyticsScope(self._transport, self._bindings)
 
     @property
+    def analytics_acquisition(self) -> AsyncBusinessAnalyticsAcquisitionScope:
+        return AsyncBusinessAnalyticsAcquisitionScope(self._transport, self._bindings)
+
+    @property
+    def analytics_browser_signing(self) -> AsyncBusinessAnalyticsBrowserSigningScope:
+        return AsyncBusinessAnalyticsBrowserSigningScope(self._transport, self._bindings)
+
+    @property
     def approvals(self) -> AsyncBusinessApprovalsScope:
         return AsyncBusinessApprovalsScope(self._transport, self._bindings)
 
@@ -1394,6 +1422,16 @@ class AsyncBusinessAnalyticsScope(AsyncBusinessAnalyticsResource):
     @property
     def property_rules(self) -> AsyncBusinessAnalyticsPropertyRulesScope:
         return AsyncBusinessAnalyticsPropertyRulesScope(self._transport, self._bindings)
+
+class AsyncBusinessAnalyticsAcquisitionScope(AsyncBusinessAnalyticsAcquisitionResource):
+    def __init__(self, transport: AsyncTransport, bindings: Mapping[str, str] | None = None) -> None:
+        self._transport = transport
+        self._bindings = MappingProxyType(dict(bindings or {}))
+
+class AsyncBusinessAnalyticsBrowserSigningScope(AsyncBusinessAnalyticsBrowserSigningResource):
+    def __init__(self, transport: AsyncTransport, bindings: Mapping[str, str] | None = None) -> None:
+        self._transport = transport
+        self._bindings = MappingProxyType(dict(bindings or {}))
 
 class AsyncBusinessApprovalsScope(AsyncBusinessApprovalsResource):
     def __init__(self, transport: AsyncTransport, bindings: Mapping[str, str] | None = None) -> None:

@@ -19,6 +19,8 @@ public final class Resources {
     private final BusinessAgents agents;
     private final BusinessAiCredentials aiCredentials;
     private final BusinessAnalytics analytics;
+    private final BusinessAnalyticsAcquisition analyticsAcquisition;
+    private final BusinessAnalyticsBrowserSigning analyticsBrowserSigning;
     private final BusinessApprovals approvals;
     private final BusinessAudit audit;
     private final BusinessAutomations automations;
@@ -49,6 +51,8 @@ public final class Resources {
       this.agents = new BusinessAgents(transport, binding);
       this.aiCredentials = new BusinessAiCredentials(transport, binding);
       this.analytics = new BusinessAnalytics(transport, binding);
+      this.analyticsAcquisition = new BusinessAnalyticsAcquisition(transport, binding);
+      this.analyticsBrowserSigning = new BusinessAnalyticsBrowserSigning(transport, binding);
       this.approvals = new BusinessApprovals(transport, binding);
       this.audit = new BusinessAudit(transport, binding);
       this.automations = new BusinessAutomations(transport, binding);
@@ -78,6 +82,8 @@ public final class Resources {
     public BusinessAgents agents() { return agents; }
     public BusinessAiCredentials aiCredentials() { return aiCredentials; }
     public BusinessAnalytics analytics() { return analytics; }
+    public BusinessAnalyticsAcquisition analyticsAcquisition() { return analyticsAcquisition; }
+    public BusinessAnalyticsBrowserSigning analyticsBrowserSigning() { return analyticsBrowserSigning; }
     public BusinessApprovals approvals() { return approvals; }
     public BusinessAudit audit() { return audit; }
     public BusinessAutomations automations() { return automations; }
@@ -182,6 +188,16 @@ public final class Resources {
   }
   public static class BusinessAnalyticsPropertyRules extends BusinessAnalyticsPropertyRulesResource {
     public BusinessAnalyticsPropertyRules(Transport transport, String binding) {
+      super(transport, binding);
+    }
+  }
+  public static class BusinessAnalyticsAcquisition extends BusinessAnalyticsAcquisitionResource {
+    public BusinessAnalyticsAcquisition(Transport transport, String binding) {
+      super(transport, binding);
+    }
+  }
+  public static class BusinessAnalyticsBrowserSigning extends BusinessAnalyticsBrowserSigningResource {
+    public BusinessAnalyticsBrowserSigning(Transport transport, String binding) {
       super(transport, binding);
     }
   }

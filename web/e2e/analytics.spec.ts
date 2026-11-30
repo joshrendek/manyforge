@@ -158,6 +158,9 @@ async function installStack(page: Page, opts: { summary?: unknown } = {}) {
   await page.route(`**/api/v1/businesses/${BIZ_ID}/analytics/summary**`, (route) =>
     route.fulfill({ json: opts.summary ?? summary }),
   );
+  await page.route(`**/api/v1/businesses/${BIZ_ID}/analytics/sites/${SITE_ID}/acquisition**`, (route) =>
+    route.fulfill({ json: { coverage_from: summary.to, series: [] } }),
+  );
 }
 
 test('sites screen lists analytics sites and renders a complete embed tag', async ({ page }) => {
@@ -534,4 +537,111 @@ test('changing the range refetches', async ({ page }) => {
   const request = page.waitForRequest((r) => r.url().includes('days=7'));
   await page.getByTestId('range-select').selectOption('7');
   await request;
+});
+
+test('acquisition shows landing referrers, channel counts and attributed signup visits', async ({ page }) => {
+  await installStack(page);
+  const base = `**/api/v1/businesses/${BIZ_ID}/analytics/sites/${SITE_ID}/acquisition**`;
+  await page.route(base, (route) => {
+    const selected = new URL(route.request().url()).searchParams.get('event_name') ?? '';
+    return route.fulfill({
+      json: {
+        from: '2026-06-26',
+        to: '2026-07-25',
+        timezone: 'UTC',
+        coverage_from: '2026-07-23',
+        data_as_of: '2026-07-25T23:59:30Z',
+        visits: 6,
+        series: [{ date: '2026-07-25', visits: 6 }],
+        landing_count: 2,
+        landing_pages: [
+          {
+            path: '/install',
+            visits: 4,
+            matched_visits: selected ? 2 : 0,
+            referrer_count: 1,
+            referrers: [{ host: 'google.com', visits: 4, matched_visits: selected ? 2 : 0 }],
+          },
+          {
+            path: '/docs',
+            visits: 2,
+            matched_visits: 0,
+            referrer_count: 1,
+            referrers: [{ host: 'chatgpt.com', visits: 2, matched_visits: 0 }],
+          },
+        ],
+        channels: [
+          { channel: 'organic_search', visits: 4, visitors: 4, matched_visits: selected ? 2 : 0 },
+          { channel: 'ai_assistant', visits: 2, visitors: 2, matched_visits: 0 },
+        ],
+        event_names: ['signup_created'],
+        event_name: selected,
+        matched_visits: selected ? 2 : 0,
+        matched_events: selected ? 3 : 0,
+        unmatched_events: selected ? 1 : 0,
+      },
+    });
+  });
+  await page.goto(`/analytics/${BIZ_ID}/${SITE_ID}`);
+  const report = page.getByRole('region', { name: 'Acquisition' });
+  await expect(report.getByRole('img', { name: 'Daily visits in UTC' })).toBeVisible();
+  const landing = report.getByRole('table', { name: 'Landing pages', exact: true });
+  await expect(landing.getByText('/install', { exact: true })).toBeVisible();
+  await landing.getByText('/install', { exact: true }).click();
+  const referrers = landing.getByRole('table', { name: 'Entry referrers for /install' });
+  await expect(referrers.getByRole('cell', { name: 'google.com' })).toBeVisible();
+  const channels = report.getByRole('table', { name: 'Channels', exact: true });
+  await expect(channels.getByRole('row', { name: 'Organic search 4 4', exact: true })).toBeVisible();
+  await expect(channels.getByRole('row', { name: 'AI assistant 2 2', exact: true })).toBeVisible();
+
+  await report.getByLabel('Attributed event').selectOption('signup_created');
+  await expect(report.getByTestId('acquisition-matched')).toContainText('2 visits fired signup_created');
+  await expect(report.getByTestId('acquisition-matched')).toContainText('1 unattributed events');
+  await expect(channels.getByRole('row', { name: 'Organic search 4 4 2', exact: true })).toBeVisible();
+  await expect(referrers.getByRole('row', { name: 'google.com 4 2', exact: true })).toBeVisible();
+});
+
+test('acquisition distinguishes unavailable coverage from a measured zero', async ({ page }) => {
+  await installStack(page);
+  const base = `**/api/v1/businesses/${BIZ_ID}/analytics/sites/${SITE_ID}/acquisition**`;
+  const report = {
+    from: '2026-06-26', to: '2026-07-25', timezone: 'UTC', coverage_from: '2026-07-25',
+    data_as_of: null, visits: 0, series: [], landing_count: 0, landing_pages: [], channels: [],
+    event_names: [], event_name: '', matched_visits: 0, matched_events: 0, unmatched_events: 0,
+  };
+  await page.route(base, (route) => route.fulfill({ json: report }));
+  await page.goto(`/analytics/${BIZ_ID}/${SITE_ID}`);
+  await expect(page.getByText('Acquisition coverage starts 2026-07-25 (UTC).')).toBeVisible();
+  await page.route(base, (route) => route.fulfill({
+    json: { ...report, data_as_of: '2026-07-25T23:59:30Z', series: [{ date: '2026-07-25', visits: 0 }] },
+  }));
+  await page.getByTestId('range-select').selectOption({ label: 'Last 7 days' });
+  await expect(page.getByText('No visits in the measured period.')).toBeVisible();
+});
+
+test('server forwarding displays a signing secret once and can disable it', async ({ page }) => {
+  await installStack(page);
+  let enabled = false;
+  const secret = 'mfs_test_fixture_only';
+  await page.route(`**/api/v1/businesses/${BIZ_ID}/analytics/sites/${SITE_ID}/signing-secret`, (route) => {
+    const method = route.request().method();
+    if (method === 'POST') {
+      enabled = true;
+      return route.fulfill({ json: { enabled, secret } });
+    }
+    if (method === 'DELETE') enabled = false;
+    return route.fulfill({ json: { enabled } });
+  });
+  await page.goto('/analytics/sites');
+  const showSigning = page.getByRole('button', { name: 'Server forwarding' });
+  await showSigning.click();
+  await page.getByRole('button', { name: 'Enable forwarding' }).click();
+  await expect(page.getByTestId('browser-signing-secret')).toHaveText(secret);
+  await showSigning.click();
+  await showSigning.click();
+  await expect(page.getByTestId('browser-signing-status')).toHaveText('Enabled');
+  await expect(page.getByTestId('browser-signing-secret')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Disable forwarding' }).click();
+  await page.getByRole('button', { name: 'Confirm disable' }).click();
+  await expect(page.getByTestId('browser-signing-status')).toHaveText('Disabled');
 });

@@ -199,7 +199,7 @@ func (h *PublicHandler) collect(w http.ResponseWriter, r *http.Request) {
 		key:      req.Key,
 		path:     normalizePath(req.Path),
 		referrer: referrerHost(req.Referrer),
-		ip:       ip,
+		ip:       VisitorIP(ip),
 		ua:       ua,
 		isBot:    IsBot(ua),
 		utm:      utm,
@@ -216,7 +216,7 @@ func (h *PublicHandler) collect(w http.ResponseWriter, r *http.Request) {
 	n, err := h.store(r.Context(), ev)
 	if err != nil {
 		// No key, path, IP, or UA in this log line — only that a write failed.
-		h.Logger.ErrorContext(r.Context(), "analytics collect", "err", err)
+		h.Logger.ErrorContext(r.Context(), "analytics collect failed")
 		h.Metrics.Inc(observability.MetricAnalyticsCollectFailed)
 		return
 	}
@@ -258,13 +258,21 @@ func (h *PublicHandler) store(ctx context.Context, e collectEvent) (int, error) 
 		}
 	}
 	var n int
+	channel := ""
+	if e.name == "" {
+		channel = acquisitionChannel(e.referrer, e.utm)
+	}
 	err := h.DB.WithTx(ctx, func(tx pgx.Tx) error {
+		if err := appdb.ProtectBindParameters(ctx, tx); err != nil {
+			return err
+		}
 		return tx.QueryRow(ctx,
-			"SELECT analytics_collect($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)",
+			"SELECT analytics_collect_attributed($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)",
+			pgx.QueryExecModeExec,
 			e.key, e.path, e.referrer, e.ip, e.ua, e.isBot,
 			e.utm.Source, e.utm.Medium, e.utm.Campaign,
 			e.device, e.browser, e.country,
-			e.name, props, e.origin).Scan(&n)
+			e.name, string(props), e.origin, channel).Scan(&n)
 	})
 	return n, err
 }
@@ -344,7 +352,7 @@ func referrerHost(ref string) string {
 			return ""
 		}
 	}
-	ref = strings.TrimPrefix(strings.ToLower(ref), "www.")
+	ref = strings.TrimSuffix(strings.TrimPrefix(strings.ToLower(ref), "www."), ".")
 	// A host has no spaces and is bounded; anything else is junk or an injection attempt.
 	if ref == "" || len(ref) > 253 || strings.ContainsAny(ref, " \t\n\r/?#@") {
 		return ""

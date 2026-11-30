@@ -25,6 +25,7 @@ import { Spinner } from '../../ui/spinner/spinner';
 import { StatusPill } from '../../ui/status-pill/status-pill';
 import { ToastService } from '../../ui/toast/toast.service';
 import { Tone } from '../../ui/status';
+import { BrowserSigningPanel } from './browser-signing';
 
 // Analytics sites: register a site, get an embed snippet, revoke when done.
 //
@@ -33,7 +34,7 @@ import { Tone } from '../../ui/status';
 // business's site", and that should be one click from the list.
 @Component({
   selector: 'app-analytics-sites-list',
-  imports: [FormsModule, RouterLink, PageHeader, EmptyState, Spinner, StatusPill],
+  imports: [FormsModule, RouterLink, PageHeader, EmptyState, Spinner, StatusPill, BrowserSigningPanel],
   template: `
     <div class="mf-card" data-testid="analytics-sites-page">
       <mf-page-header [eyebrow]="businessName()" title="Analytics sites" subtitle="Register a site, then paste its embed tag">
@@ -139,6 +140,7 @@ import { Tone } from '../../ui/status';
                 >
                   Copy
                 </button>
+                <mf-browser-signing [businessId]="businessId()" [site]="c" />
               } @else {
                 <span class="mf-muted">—</span>
               }
