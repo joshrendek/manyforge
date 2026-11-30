@@ -178,12 +178,14 @@ SELECT 'analytics_segments', greatest(
 CREATE INDEX analytics_goal_enabled_idx ON analytics_goal (enabled_at);
 CREATE INDEX analytics_funnel_enabled_idx ON analytics_funnel (enabled_at);
 
--- The materialized CTEs can underestimate visitor and match counts on busy sites. Prefer hash
--- and merge joins so joining the daily cohorts with the matching hits stays bounded by the input
--- size. These planner settings are local to this worker call.
+-- The planner underestimates the size of materialized cohort CTEs. A merge join on just the
+-- site/day prefix can compare every visit with every match for that day. Prefer hash joins on
+-- the full keys and hash aggregates for the dimension counts. These settings apply to this
+-- function only. DISTINCT ON still sorts where the event ordering requires it.
 CREATE FUNCTION rollup_analytics_segments(p_lag interval,p_overlap interval) RETURNS int
 LANGUAGE plpgsql SECURITY DEFINER
-SET search_path = public SET enable_nestloop = off SET jit = off SET work_mem = '32MB' AS $$
+SET search_path = public SET enable_nestloop = off SET enable_mergejoin = off
+SET enable_sort = off SET jit = off SET work_mem = '32MB' AS $$
 DECLARE
     last_seen timestamptz;
     coverage timestamptz;
