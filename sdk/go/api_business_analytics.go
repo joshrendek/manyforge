@@ -21,6 +21,10 @@ type BusinessAnalyticsResource struct {
 	transport Transport
 	binding   string
 
+	Acquisition *BusinessAnalyticsAcquisitionResource
+
+	BrowserSigning *BusinessAnalyticsBrowserSigningResource
+
 	PropertyRules *BusinessAnalyticsPropertyRulesResource
 }
 type BusinessAnalyticsGetParams struct {

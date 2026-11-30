@@ -1064,6 +1064,14 @@
     "pagination": null
   },
   {
+    "operationId": "disableAnalyticsBrowserSigning",
+    "resource": "analytics.browserSigning",
+    "method": "disable",
+    "audience": "management",
+    "businessParam": "id",
+    "pagination": null
+  },
+  {
     "operationId": "discoverMCPServerTools",
     "resource": "mcpServers.tools",
     "method": "list",
@@ -1130,6 +1138,22 @@
   {
     "operationId": "getAgentRun",
     "resource": "agentRuns",
+    "method": "get",
+    "audience": "management",
+    "businessParam": "id",
+    "pagination": null
+  },
+  {
+    "operationId": "getAnalyticsAcquisition",
+    "resource": "analytics.acquisition",
+    "method": "get",
+    "audience": "management",
+    "businessParam": "id",
+    "pagination": null
+  },
+  {
+    "operationId": "getAnalyticsBrowserSigningStatus",
+    "resource": "analytics.browserSigning",
     "method": "get",
     "audience": "management",
     "businessParam": "id",
@@ -1902,6 +1926,14 @@
     "operationId": "revokeTelemetryClient",
     "resource": "telemetry.clients",
     "method": "revoke",
+    "audience": "management",
+    "businessParam": "id",
+    "pagination": null
+  },
+  {
+    "operationId": "rotateAnalyticsBrowserSigningSecret",
+    "resource": "analytics.browserSigning",
+    "method": "rotate",
     "audience": "management",
     "businessParam": "id",
     "pagination": null

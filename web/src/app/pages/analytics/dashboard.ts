@@ -6,6 +6,7 @@ import { EmptyState } from '../../ui/empty-state/empty-state';
 import { PageHeader } from '../../ui/page-header/page-header';
 import { Spinner } from '../../ui/spinner/spinner';
 import { StatTile, StatTiles } from '../../ui/stat-tiles/stat-tiles';
+import { AcquisitionPanel } from './acquisition';
 
 // Analytics dashboard for one site.
 //
@@ -13,7 +14,7 @@ import { StatTile, StatTiles } from '../../ui/stat-tiles/stat-tiles';
 // series at a time, and a chart library would be a much larger addition to the bundle.
 @Component({
   selector: 'app-analytics-dashboard',
-  imports: [FormsModule, RouterLink, PageHeader, EmptyState, Spinner, StatTiles],
+  imports: [FormsModule, RouterLink, PageHeader, EmptyState, Spinner, StatTiles, AcquisitionPanel],
   template: `
     <div class="mf-card" data-testid="analytics-dashboard-page">
       <mf-page-header title="Analytics" subtitle="Privacy-first, cookieless traffic">
@@ -250,6 +251,10 @@ import { StatTile, StatTiles } from '../../ui/stat-tiles/stat-tiles';
             minute or two.
           </mf-empty-state>
         }
+      }
+
+      @if (businessId() && siteId()) {
+        <mf-acquisition [businessId]="businessId()" [siteId]="siteId()" [days]="days()" />
       }
 
       <div data-testid="country-status" role="status">

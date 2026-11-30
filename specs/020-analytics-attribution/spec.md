@@ -28,7 +28,7 @@ a third of the impressions.
 | Daily visitor | Browser collection hashes the daily salt, site client ID, resolved IP string and UA, truncating SHA-256 to 16 bytes. IP and UA are transient. Browser bot flags are stored, and human reports exclude flagged events. Raw events and daily salts age out after about 90 days. |
 | Telemetry ingest | The deployed path is `POST /api/v1/telemetry/ingest/{key}`. Signed requests are required for clients configured for signing, while legacy unsigned analytics clients exist. Migration 0148 already accepts signed route-template pageviews with a transient random tab UUID, deriving a separate daily hash. Generic telemetry events have no visitor hash. Both forms leave the browser visit unlinked. |
 | Properties | Migration 0122 prohibits sensitive property keys and enforces an allowlist for browser custom events. Generic telemetry still stores its existing free-form props. Signed route-template pageviews strip props. The new linked-event form will forbid props. |
-| Reports and provisioning | The dashboard offers 7, 30 and 90 days. The UTC API accepts any integer from 1 through 90 and reports comparisons and freshness. It reads single-dimension rollups, including custom-event property breakdowns, with an additional site activity rollup for setup health. Several Origins per site already work. The Analytics UI creates sites without signing secrets. |
+| Reports and provisioning | The dashboard offers 7, 30 and 90 days. The existing UTC summary API accepts any integer from 1 through 366 and reports comparisons and freshness. It reads single-dimension rollups, including custom-event property breakdowns, with an additional site activity rollup for setup health. Several Origins per site already work. The Analytics UI creates sites without signing secrets. |
 
 Sources in the repository include `internal/analytics/{collect,enrich,read,handler,snippet}.go`,
 `internal/telemetry/{client,public,signature}.go`, migrations 0105, 0106, 0121, 0122, 0123, 0148 and
@@ -89,9 +89,8 @@ produce a count of distinct people across the range.
 ### Data model, migration and worker
 
 - Add nullable provenance and acquisition channel fields to partitioned `analytics_event`, with
-  constrained values. Use a partial index suited to browser and linked events, scoped by
-  business/site and occurrence time, and verify actual ingestion partition pruning for accepted
-  event delays. Link by site, tenant root, business, UTC date and visitor hash internally. Persist
+  constraints on new writes. Use the existing ingest and occurrence indexes with UTC partition
+  pruning to avoid scanning retained partitions during migration. Link by site, tenant root, business, UTC date and visitor hash internally. Persist
   no visitor hash in reporting tables or API responses.
 - Add `analytics_acquisition_daily`, keyed by owner, site, UTC date, landing path, entry referrer,
   entry country and channel, with a visit count. Leaf cells are additive for visit totals because
@@ -111,8 +110,7 @@ produce a count of distinct people across the range.
   deploy. Start new acquisition coverage on the first complete UTC day after all collectors emit
   provenance and channel. Present coverage explicitly. Older aggregate rows lack entry evidence,
   and historical raw rows lack authoritative provenance/channel, so leave them outside the new
-  reports. Keep new reports within 90 days. Stagger index builds as needed for existing
-  partitions by attaching per-partition indexes and ensure future partitions inherit them. Verify up/down and deploy order on
+  reports. Keep new reports within 90 days. Verify up/down and deploy order on
   populated data.
 - Extend analytics-site move and tenant merge behavior for new tables, goal config and worker
   buckets. Preserve ownership and fact history atomically for supported moves, serialize with

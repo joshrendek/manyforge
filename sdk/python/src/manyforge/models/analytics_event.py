@@ -21,10 +21,12 @@ from pydantic import BaseModel, ConfigDict, Field, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional
 from typing_extensions import Annotated
 from uuid import UUID
+from manyforge.models.analytics_browser_context import AnalyticsBrowserContext
 
 
 class AnalyticsEvent(Model):
     """AnalyticsEvent wire model. Unspecified fields are never sent."""
+    browser_context: AnalyticsBrowserContext | UnsetType = Field(default=UNSET, alias="browser_context")
     name: str | UnsetType = Field(default=UNSET, alias="name")
     occurred_at: datetime | UnsetType = Field(default=UNSET, alias="occurred_at")
     path: str | UnsetType = Field(default=UNSET, alias="path")

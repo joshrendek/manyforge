@@ -1,0 +1,9 @@
+{
+  "paid_mediums": ["cpc", "ppc", "paid", "paid_search", "paid_social", "paidsearch", "paidsocial", "cpm"],
+  "ai_hosts": ["chatgpt.com", "chat.openai.com", "perplexity.ai", "gemini.google.com", "copilot.microsoft.com", "claude.ai", "grok.com", "poe.com", "meta.ai", "you.com"],
+  "ai_tags": ["ai", "ai_assistant", "chatgpt", "perplexity", "gemini", "copilot", "claude"],
+  "search_hosts": ["google.com", "google.co.uk", "google.ca", "google.de", "google.fr", "google.com.au", "google.co.in", "google.co.jp", "google.co.nz", "google.com.br", "google.com.mx", "google.es", "google.it", "google.nl", "google.pl", "google.co.za", "google.com.sg", "google.ie", "google.ch", "google.se", "bing.com", "duckduckgo.com", "search.yahoo.com", "search.brave.com", "ecosia.org", "baidu.com", "yandex.com", "yandex.ru", "startpage.com", "qwant.com", "naver.com"],
+  "search_tags": ["organic", "organic_search"],
+  "social_hosts": ["facebook.com", "instagram.com", "linkedin.com", "reddit.com", "t.co", "x.com", "twitter.com", "youtube.com", "tiktok.com", "threads.net", "bsky.app", "pinterest.com", "snapchat.com"],
+  "social_tags": ["social", "social_media", "organic_social", "social-network"]
+}

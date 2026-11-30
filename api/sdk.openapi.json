@@ -1702,6 +1702,214 @@
         ],
         "type": "object"
       },
+      "AnalyticsAcquisition": {
+        "properties": {
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsAcquisitionChannel"
+            },
+            "type": "array"
+          },
+          "coverage_from": {
+            "format": "date",
+            "type": "string"
+          },
+          "data_as_of": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "event_name": {
+            "type": "string"
+          },
+          "event_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "landing_count": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "landing_pages": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsAcquisitionLanding"
+            },
+            "type": "array"
+          },
+          "matched_events": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "matched_visits": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsAcquisitionDay"
+            },
+            "type": "array"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "unmatched_events": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "visits": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "timezone",
+          "coverage_from",
+          "data_as_of",
+          "visits",
+          "series",
+          "landing_count",
+          "landing_pages",
+          "channels",
+          "event_names",
+          "event_name",
+          "matched_events",
+          "matched_visits",
+          "unmatched_events"
+        ],
+        "type": "object"
+      },
+      "AnalyticsAcquisitionChannel": {
+        "properties": {
+          "channel": {
+            "enum": [
+              "paid",
+              "ai_assistant",
+              "organic_search",
+              "social",
+              "referral",
+              "direct"
+            ],
+            "type": "string"
+          },
+          "matched_visits": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "visitors": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "visits": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "channel",
+          "visits",
+          "visitors",
+          "matched_visits"
+        ],
+        "type": "object"
+      },
+      "AnalyticsAcquisitionDay": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "visits": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "visits"
+        ],
+        "type": "object"
+      },
+      "AnalyticsAcquisitionLanding": {
+        "properties": {
+          "matched_visits": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "referrer_count": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "referrers": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsAcquisitionReferrer"
+            },
+            "type": "array"
+          },
+          "visits": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "visits",
+          "matched_visits",
+          "referrers",
+          "referrer_count"
+        ],
+        "type": "object"
+      },
+      "AnalyticsAcquisitionReferrer": {
+        "properties": {
+          "host": {
+            "type": "string"
+          },
+          "matched_visits": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "visits": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "host",
+          "visits",
+          "matched_visits"
+        ],
+        "type": "object"
+      },
       "AnalyticsBreakdowns": {
         "additionalProperties": {
           "items": {
@@ -1765,6 +1973,41 @@
         ],
         "type": "object"
       },
+      "AnalyticsBrowserContext": {
+        "additionalProperties": false,
+        "properties": {
+          "ip": {
+            "description": "Original browser IP as a bare IPv4 or IPv6 literal. Used transiently.",
+            "maxLength": 45,
+            "type": "string"
+          },
+          "user_agent": {
+            "description": "Original browser User-Agent header. Used transiently.",
+            "maxLength": 1024,
+            "type": "string"
+          }
+        },
+        "required": [
+          "ip",
+          "user_agent"
+        ],
+        "type": "object"
+      },
+      "AnalyticsBrowserSigningStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "secret": {
+            "description": "One-time plaintext forwarding secret. Present only on issuance.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "type": "object"
+      },
       "AnalyticsCollectRequest": {
         "properties": {
           "d": {
@@ -1823,8 +2066,11 @@
         "type": "object"
       },
       "AnalyticsEvent": {
-        "description": "Missing required-for-storage fields or a missing/stale occurred_at drop this event and increment dropped; they do not reject the whole batch. Invalid timestamp syntax rejects the request.",
+        "description": "Missing required-for-storage fields or a missing/stale occurred_at drop this event and increment dropped. Invalid timestamp syntax rejects a legacy batch. For browser-linked events an invalid timestamp drops the affected event. Browser-linked events forbid props, path and session_id.",
         "properties": {
+          "browser_context": {
+            "$ref": "#/components/schemas/AnalyticsBrowserContext"
+          },
           "name": {
             "type": "string"
           },
@@ -14903,6 +15149,115 @@
         "x-manyforge-resource": "aiCredentials"
       }
     },
+    "/api/v1/businesses/{id}/analytics/sites/{clientID}/acquisition": {
+      "get": {
+        "description": "Returns daily browser visits by landing page, entry referrer and channel. Requires telemetry.read.",
+        "operationId": "getAnalyticsAcquisition",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clientID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Number of days ending today (UTC).",
+            "in": "query",
+            "name": "days",
+            "schema": {
+              "default": 30,
+              "maximum": 90,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Show visits that fired this exact custom event and event match coverage.",
+            "in": "query",
+            "name": "event_name",
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsAcquisition"
+                }
+              }
+            },
+            "description": "Get acquisition and attributed custom events"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Invalid request parameters"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Site unavailable to this caller"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "default": {
+            "description": "Unexpected HTTP response, including a non-JSON proxy or transport error."
+          }
+        },
+        "summary": "Get acquisition and attributed custom events",
+        "tags": [
+          "AnalyticsAcquisition"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "get",
+        "x-manyforge-resource": "analytics.acquisition"
+      }
+    },
     "/api/v1/businesses/{id}/analytics/sites/{clientID}/property-rules": {
       "get": {
         "description": "Requires `telemetry.read`. Unknown, foreign, revoked, malformed, and unauthorized sites\nare indistinguishable. Rule IDs and `enabled_at` remain stable across label-only updates.\n",
@@ -15097,6 +15452,269 @@
         "x-manyforge-business-param": "id",
         "x-manyforge-method": "replace",
         "x-manyforge-resource": "analytics.propertyRules"
+      }
+    },
+    "/api/v1/businesses/{id}/analytics/sites/{clientID}/signing-secret": {
+      "delete": {
+        "description": "Requires telemetry.write. Revokes the dedicated forwarding secret.",
+        "operationId": "disableAnalyticsBrowserSigning",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clientID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsBrowserSigningStatus"
+                }
+              }
+            },
+            "description": "Disable browser forwarding"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Invalid request parameters"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Site unavailable to this caller"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "default": {
+            "description": "Unexpected HTTP response, including a non-JSON proxy or transport error."
+          }
+        },
+        "summary": "Disable browser forwarding",
+        "tags": [
+          "AnalyticsBrowserSigning"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "disable",
+        "x-manyforge-resource": "analytics.browserSigning"
+      },
+      "get": {
+        "description": "Requires telemetry.read. Returns whether the dedicated forwarding secret is enabled.",
+        "operationId": "getAnalyticsBrowserSigningStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clientID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsBrowserSigningStatus"
+                }
+              }
+            },
+            "description": "Get browser forwarding status"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Invalid request parameters"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Site unavailable to this caller"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "default": {
+            "description": "Unexpected HTTP response, including a non-JSON proxy or transport error."
+          }
+        },
+        "summary": "Get browser forwarding status",
+        "tags": [
+          "AnalyticsBrowserSigning"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "get",
+        "x-manyforge-resource": "analytics.browserSigning"
+      },
+      "post": {
+        "description": "Requires telemetry.write. Returns the new plaintext secret once. The previous secret stops working immediately.",
+        "operationId": "rotateAnalyticsBrowserSigningSecret",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clientID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsBrowserSigningStatus"
+                }
+              }
+            },
+            "description": "Enable or rotate browser forwarding"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Invalid request parameters"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Site unavailable to this caller"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "default": {
+            "description": "Unexpected HTTP response, including a non-JSON proxy or transport error."
+          }
+        },
+        "summary": "Enable or rotate browser forwarding",
+        "tags": [
+          "AnalyticsBrowserSigning"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "rotate",
+        "x-manyforge-resource": "analytics.browserSigning"
       }
     },
     "/api/v1/businesses/{id}/analytics/summary": {
@@ -32671,7 +33289,7 @@
     },
     "/api/v1/telemetry/ingest/{key}": {
       "post": {
-        "description": "Authenticated by the publishable `mfk_` key in the path — no JWT. Rate-limited per IP\nand per key. Bodies are capped at 256 KiB and batches at 1000 events.\n\nThe target table is chosen from the client's REGISTERED kind, not from the request body:\nposting `crash` events with an `analytics` key stores nothing. Tenant scope likewise\ncomes from the resolved key, so `tenant_root_id` / `business_id` in a body are ignored.\n\n`occurred_at` is client-supplied and untrusted. Timestamps more than 5 minutes in the\nfuture are clamped to now; events older than 7 days (or with no timestamp) are dropped\nindividually and counted in `dropped`, so one stale event never discards a good batch.\nIt never influences storage placement — partitioning is keyed on server ingest time.\n",
+        "description": "Authenticated by the publishable `mfk_` key in the path — no JWT. Rate-limited per IP\nand per key. Bodies are capped at 256 KiB and batches at 1000 events.\n\nThe target table is chosen from the client's REGISTERED kind, not from the request body:\nposting `crash` events with an `analytics` key stores nothing. Tenant scope likewise\ncomes from the resolved key, so `tenant_root_id` / `business_id` in a body are ignored.\n\n`occurred_at` is client-supplied and untrusted. Timestamps more than 5 minutes in the\nfuture are clamped to now; events older than 7 days (or with no timestamp) are dropped\nindividually and counted in `dropped`, so one stale event never discards a good batch.\nIt never influences storage placement — partitioning is keyed on server ingest time.\nAnalytics events with browser_context use a dedicated site forwarding secret. Send a linked-only batch of custom events with the original browser IP and User-Agent. ManyForge derives a same-day digest and discards those inputs. Linked timestamps must fall on the receiving UTC day and within five minutes into the future. Accepted means stored. Matching is measured in the acquisition report.\n",
         "operationId": "ingestTelemetry",
         "parameters": [
           {
@@ -32684,7 +33302,7 @@
             }
           },
           {
-            "description": "t=<unix>,v1=<hex HMAC-SHA256> over timestamp.METHOD.fullRequestTarget.body using the entire mfs_ secret. Target includes /api/v1 and exact raw query; sign exactly the transmitted JSON bytes. Timestamp must be within 300 seconds. Required only for require_signature clients. Optional signatures are verified when a secret exists; a signature on an unsigned key with no secret is ignored.",
+            "description": "t=<unix>,v1=<hex HMAC-SHA256> over timestamp.METHOD.fullRequestTarget.body using the entire mfs_ secret. Target includes /api/v1 and exact raw query; sign exactly the transmitted JSON bytes. Timestamp must be within 300 seconds. Required for browser-linked batches or require_signature clients. Optional signatures are verified when a secret exists; a signature on an unsigned key with no secret is ignored.",
             "in": "header",
             "name": "X-Telemetry-Signature",
             "required": false,
@@ -32722,7 +33340,7 @@
                 }
               }
             },
-            "description": "Malformed JSON body, or a batch over the 1000-event limit (rejected, never truncated)"
+            "description": "Malformed JSON, mixed linked/legacy batch, or more than 1000 events"
           },
           "401": {
             "content": {
@@ -32732,7 +33350,7 @@
                 }
               }
             },
-            "description": "Unknown, revoked, or malformed key, or a missing/invalid signature on a client that\nrequires one. The response is byte-identical across all of these cases.\n"
+            "description": "Unknown, revoked, or malformed key, or a missing/invalid signature on a client that\nrequires one or a linked batch. The response is byte-identical across all of these cases.\n"
           },
           "403": {
             "$ref": "#/components/responses/PublicIngestCORSDenied"
@@ -33052,6 +33670,12 @@
     },
     {
       "name": "Analytics"
+    },
+    {
+      "name": "AnalyticsAcquisition"
+    },
+    {
+      "name": "AnalyticsBrowserSigning"
     },
     {
       "name": "AnalyticsPropertyRules"

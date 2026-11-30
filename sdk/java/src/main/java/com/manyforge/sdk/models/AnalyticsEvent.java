@@ -27,6 +27,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonTypeName;
 import com.fasterxml.jackson.annotation.JsonValue;
+import com.manyforge.sdk.models.AnalyticsBrowserContext;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.UUID;
@@ -39,9 +40,16 @@ import java.util.NoSuchElementException;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.NONE, getterVisibility = JsonAutoDetect.Visibility.NONE, isGetterVisibility = JsonAutoDetect.Visibility.NONE, setterVisibility = JsonAutoDetect.Visibility.NONE)
-@JsonPropertyOrder({ "name", "occurred_at", "path", "props", "session_id" })
-@com.manyforge.sdk.ModelShape(required = {  }, nonNullable = { "name", "occurred_at", "path", "session_id",  })
+@JsonPropertyOrder({ "browser_context", "name", "occurred_at", "path", "props", "session_id" })
+@com.manyforge.sdk.ModelShape(required = {  }, nonNullable = { "browser_context", "name", "occurred_at", "path", "session_id",  })
 public class AnalyticsEvent {
+
+  @JsonProperty("browser_context")
+  private JsonNullable<AnalyticsBrowserContext> browserContext = JsonNullable.undefined();
+
+  public AnalyticsBrowserContext getBrowserContext() { return browserContext.orElse(null); }
+  public JsonNullable<AnalyticsBrowserContext> browserContextPresence() { return browserContext; }
+  public AnalyticsEvent browserContext(AnalyticsBrowserContext value) { this.browserContext = JsonNullable.of(value); return this; }
 
   @JsonProperty("name")
   private JsonNullable<String> name = JsonNullable.undefined();
@@ -80,6 +88,7 @@ public class AnalyticsEvent {
   public static Builder builder() { return new Builder(); }
   public static final class Builder {
     private final AnalyticsEvent value = new AnalyticsEvent();
+    public Builder browserContext(AnalyticsBrowserContext field) { value.browserContext(field); return this; }
     public Builder name(String field) { value.name(field); return this; }
     public Builder occurredAt(OffsetDateTime field) { value.occurredAt(field); return this; }
     public Builder path(String field) { value.path(field); return this; }

@@ -106,7 +106,12 @@ describe('AnalyticsDashboardComponent', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => mock.verify());
+  afterEach(() => {
+    for (const req of mock.match(({ url }) => url.endsWith('/acquisition'))) {
+      if (!req.cancelled) req.flush({ coverage_from: summary.to, series: [] });
+    }
+    mock.verify();
+  });
 
   it('mounts the country live region before the async summary arrives', () => {
     expect(initialCountryStatus).toBeTruthy();

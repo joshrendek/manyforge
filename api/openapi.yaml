@@ -13425,6 +13425,11 @@ paths:
 
         It never influences storage placement — partitioning is keyed on server ingest time.
 
+        Analytics events with browser_context use a dedicated site forwarding secret. Send a linked-only
+        batch of custom events with the original browser IP and User-Agent. ManyForge derives a same-day
+        digest and discards those inputs. Linked timestamps must fall on the receiving UTC day and within
+        five minutes into the future. Accepted means stored. Matching is measured in the acquisition report.
+
         '
       operationId: ingestTelemetry
       security: []
@@ -13440,7 +13445,7 @@ paths:
         required: false
         description: t=<unix>,v1=<hex HMAC-SHA256> over timestamp.METHOD.fullRequestTarget.body using the entire
           mfs_ secret. Target includes /api/v1 and exact raw query; sign exactly the transmitted JSON bytes. Timestamp
-          must be within 300 seconds. Required only for require_signature clients. Optional signatures are verified
+          must be within 300 seconds. Required for browser-linked batches or require_signature clients. Optional signatures are verified
           when a secret exists; a signature on an unsigned key with no secret is ignored.
         schema:
           type: string
@@ -13461,7 +13466,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TelemetryIngestResult'
         '400':
-          description: Malformed JSON body, or a batch over the 1000-event limit (rejected, never truncated)
+          description: Malformed JSON, mixed linked/legacy batch, or more than 1000 events
           content:
             application/json:
               schema:
@@ -13469,7 +13474,7 @@ paths:
         '401':
           description: 'Unknown, revoked, or malformed key, or a missing/invalid signature on a client that
 
-            requires one. The response is byte-identical across all of these cases.
+            requires one or a linked batch. The response is byte-identical across all of these cases.
 
             '
           content:
@@ -13698,6 +13703,246 @@ paths:
       tags:
       - Analytics
       x-manyforge-business-param: id
+  /api/v1/businesses/{id}/analytics/sites/{clientID}/acquisition:
+    get:
+      summary: Get acquisition and attributed custom events
+      description: Returns daily browser visits by landing page, entry referrer and channel. Requires telemetry.read.
+      operationId: getAnalyticsAcquisition
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: clientID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: days
+        in: query
+        description: Number of days ending today (UTC).
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 90
+          default: 30
+      - name: event_name
+        in: query
+        description: Show visits that fired this exact custom event and event match coverage.
+        schema:
+          type: string
+          maxLength: 64
+      responses:
+        '200':
+          description: Get acquisition and attributed custom events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsAcquisition'
+        '400':
+          description: Invalid request parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '404':
+          description: Site unavailable to this caller
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Unexpected HTTP response, including a non-JSON proxy or transport error.
+      x-manyforge-audience: management
+      x-manyforge-resource: analytics.acquisition
+      x-manyforge-method: get
+      x-manyforge-business-param: id
+      tags:
+      - AnalyticsAcquisition
+  /api/v1/businesses/{id}/analytics/sites/{clientID}/signing-secret:
+    get:
+      summary: Get browser forwarding status
+      description: Requires telemetry.read. Returns whether the dedicated forwarding secret is enabled.
+      operationId: getAnalyticsBrowserSigningStatus
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: clientID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Get browser forwarding status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsBrowserSigningStatus'
+        '400':
+          description: Invalid request parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '404':
+          description: Site unavailable to this caller
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Unexpected HTTP response, including a non-JSON proxy or transport error.
+      x-manyforge-audience: management
+      x-manyforge-resource: analytics.browserSigning
+      x-manyforge-method: get
+      x-manyforge-business-param: id
+      tags:
+      - AnalyticsBrowserSigning
+    post:
+      summary: Enable or rotate browser forwarding
+      description: Requires telemetry.write. Returns the new plaintext secret once. The previous secret stops working immediately.
+      operationId: rotateAnalyticsBrowserSigningSecret
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: clientID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Enable or rotate browser forwarding
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsBrowserSigningStatus'
+        '400':
+          description: Invalid request parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '404':
+          description: Site unavailable to this caller
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Unexpected HTTP response, including a non-JSON proxy or transport error.
+      x-manyforge-audience: management
+      x-manyforge-resource: analytics.browserSigning
+      x-manyforge-method: rotate
+      x-manyforge-business-param: id
+      tags:
+      - AnalyticsBrowserSigning
+    delete:
+      summary: Disable browser forwarding
+      description: Requires telemetry.write. Revokes the dedicated forwarding secret.
+      operationId: disableAnalyticsBrowserSigning
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: clientID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Disable browser forwarding
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsBrowserSigningStatus'
+        '400':
+          description: Invalid request parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '404':
+          description: Site unavailable to this caller
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Unexpected HTTP response, including a non-JSON proxy or transport error.
+      x-manyforge-audience: management
+      x-manyforge-resource: analytics.browserSigning
+      x-manyforge-method: disable
+      x-manyforge-business-param: id
+      tags:
+      - AnalyticsBrowserSigning
   /api/v1/businesses/{id}/analytics/sites/{clientID}/property-rules:
     get:
       summary: List the custom-event properties retained for one site
@@ -17076,9 +17321,188 @@ components:
         visitors:
           type: integer
           format: int64
+    AnalyticsAcquisition:
+      type: object
+      required:
+      - from
+      - to
+      - timezone
+      - coverage_from
+      - data_as_of
+      - visits
+      - series
+      - landing_count
+      - landing_pages
+      - channels
+      - event_names
+      - event_name
+      - matched_events
+      - matched_visits
+      - unmatched_events
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        timezone:
+          type: string
+        coverage_from:
+          type: string
+          format: date
+        data_as_of:
+          type: string
+          format: date-time
+          nullable: true
+        visits:
+          type: integer
+          format: int64
+          minimum: 0
+        series:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsAcquisitionDay'
+        landing_count:
+          type: integer
+          format: int64
+          minimum: 0
+        landing_pages:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsAcquisitionLanding'
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsAcquisitionChannel'
+        event_names:
+          type: array
+          items:
+            type: string
+        event_name:
+          type: string
+        matched_events:
+          type: integer
+          format: int64
+          minimum: 0
+        matched_visits:
+          type: integer
+          format: int64
+          minimum: 0
+        unmatched_events:
+          type: integer
+          format: int64
+          minimum: 0
+    AnalyticsAcquisitionChannel:
+      type: object
+      required:
+      - channel
+      - visits
+      - visitors
+      - matched_visits
+      properties:
+        channel:
+          type: string
+          enum: [paid, ai_assistant, organic_search, social, referral, direct]
+        visits:
+          type: integer
+          format: int64
+          minimum: 0
+        visitors:
+          type: integer
+          format: int64
+          minimum: 0
+        matched_visits:
+          type: integer
+          format: int64
+          minimum: 0
+    AnalyticsAcquisitionDay:
+      type: object
+      required:
+      - date
+      - visits
+      properties:
+        date:
+          type: string
+          format: date
+        visits:
+          type: integer
+          format: int64
+          minimum: 0
+    AnalyticsAcquisitionLanding:
+      type: object
+      required:
+      - path
+      - visits
+      - matched_visits
+      - referrers
+      - referrer_count
+      properties:
+        path:
+          type: string
+        visits:
+          type: integer
+          format: int64
+          minimum: 0
+        matched_visits:
+          type: integer
+          format: int64
+          minimum: 0
+        referrers:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsAcquisitionReferrer'
+        referrer_count:
+          type: integer
+          format: int64
+          minimum: 0
+    AnalyticsAcquisitionReferrer:
+      type: object
+      required:
+      - host
+      - visits
+      - matched_visits
+      properties:
+        host:
+          type: string
+        visits:
+          type: integer
+          format: int64
+          minimum: 0
+        matched_visits:
+          type: integer
+          format: int64
+          minimum: 0
+    AnalyticsBrowserContext:
+      type: object
+      additionalProperties: false
+      required:
+      - ip
+      - user_agent
+      properties:
+        ip:
+          type: string
+          maxLength: 45
+          description: Original browser IP as a bare IPv4 or IPv6 literal. Used transiently.
+        user_agent:
+          type: string
+          maxLength: 1024
+          description: Original browser User-Agent header. Used transiently.
+    AnalyticsBrowserSigningStatus:
+      type: object
+      required:
+      - enabled
+      properties:
+        enabled:
+          type: boolean
+        secret:
+          type: string
+          description: One-time plaintext forwarding secret. Present only on issuance.
     AnalyticsEvent:
       type: object
       properties:
+        browser_context:
+          $ref: '#/components/schemas/AnalyticsBrowserContext'
         path:
           type: string
           maxLength: 512
@@ -17095,7 +17519,8 @@ components:
         props:
           description: Arbitrary JSON event properties; scalars, arrays, objects and null are accepted.
       description: Missing required-for-storage fields or a missing/stale occurred_at drop this event and increment
-        dropped; they do not reject the whole batch. Invalid timestamp syntax rejects the request.
+        dropped. Invalid timestamp syntax rejects a legacy batch. For browser-linked events an invalid
+        timestamp drops the affected event. Browser-linked events forbid props, path and session_id.
     AnalyticsHostCount:
       type: object
       required:
@@ -24625,6 +25050,8 @@ tags:
 - name: AiCredentialsCodexModels
 - name: AiCredentialsCodexPkce
 - name: Analytics
+- name: AnalyticsAcquisition
+- name: AnalyticsBrowserSigning
 - name: AnalyticsPropertyRules
 - name: AnalyticsSnippet
 - name: Approvals

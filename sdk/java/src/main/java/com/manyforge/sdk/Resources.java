@@ -173,12 +173,28 @@ public final class Resources {
     }
   }
   public static class BusinessAnalytics extends BusinessAnalyticsResource {
+    private final BusinessAnalyticsAcquisition acquisition;
+    private final BusinessAnalyticsBrowserSigning browserSigning;
     private final BusinessAnalyticsPropertyRules propertyRules;
     public BusinessAnalytics(Transport transport, String binding) {
       super(transport, binding);
+      this.acquisition = new BusinessAnalyticsAcquisition(transport, binding);
+      this.browserSigning = new BusinessAnalyticsBrowserSigning(transport, binding);
       this.propertyRules = new BusinessAnalyticsPropertyRules(transport, binding);
     }
+    public BusinessAnalyticsAcquisition acquisition() { return acquisition; }
+    public BusinessAnalyticsBrowserSigning browserSigning() { return browserSigning; }
     public BusinessAnalyticsPropertyRules propertyRules() { return propertyRules; }
+  }
+  public static class BusinessAnalyticsAcquisition extends BusinessAnalyticsAcquisitionResource {
+    public BusinessAnalyticsAcquisition(Transport transport, String binding) {
+      super(transport, binding);
+    }
+  }
+  public static class BusinessAnalyticsBrowserSigning extends BusinessAnalyticsBrowserSigningResource {
+    public BusinessAnalyticsBrowserSigning(Transport transport, String binding) {
+      super(transport, binding);
+    }
   }
   public static class BusinessAnalyticsPropertyRules extends BusinessAnalyticsPropertyRulesResource {
     public BusinessAnalyticsPropertyRules(Transport transport, String binding) {

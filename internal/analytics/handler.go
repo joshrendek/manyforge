@@ -27,6 +27,7 @@ func NewHandler(svc *Service) *Handler { return &Handler{Svc: svc} }
 // ReadRoutes mounts dashboard and analytics-configuration read endpoints.
 func (h *Handler) ReadRoutes(r chi.Router) {
 	r.Get("/businesses/{id}/analytics/summary", h.summary)
+	r.Get("/businesses/{id}/analytics/sites/{clientID}/acquisition", h.acquisition)
 	r.Get("/businesses/{id}/analytics/sites/{clientID}/property-rules", h.listPropertyRules)
 }
 
