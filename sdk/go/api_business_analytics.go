@@ -24,8 +24,11 @@ type BusinessAnalyticsResource struct {
 	PropertyRules *BusinessAnalyticsPropertyRulesResource
 }
 type BusinessAnalyticsGetParams struct {
-	ClientId string
-	Days     Optional[int32]
+	ClientId    string
+	Days        Optional[int32]
+	Country     Optional[string]
+	Channel     Optional[string]
+	LandingPath Optional[string]
 }
 
 // Get invokes getAnalyticsSummary.
@@ -37,6 +40,18 @@ func (r *BusinessAnalyticsResource) Get(ctx context.Context, params BusinessAnal
 
 	if value, ok := params.Days.Get(); ok {
 		addQuery(request.Query, "days", value, "form", true)
+	}
+
+	if value, ok := params.Country.Get(); ok {
+		addQuery(request.Query, "country", value, "form", true)
+	}
+
+	if value, ok := params.Channel.Get(); ok {
+		addQuery(request.Query, "channel", value, "form", true)
+	}
+
+	if value, ok := params.LandingPath.Get(); ok {
+		addQuery(request.Query, "landing_path", value, "form", true)
 	}
 
 	var result AnalyticsSummary

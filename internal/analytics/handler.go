@@ -1,6 +1,7 @@
 package analytics
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -28,12 +29,18 @@ func NewHandler(svc *Service) *Handler { return &Handler{Svc: svc} }
 func (h *Handler) ReadRoutes(r chi.Router) {
 	r.Get("/businesses/{id}/analytics/summary", h.summary)
 	r.Get("/businesses/{id}/analytics/sites/{clientID}/acquisition", h.acquisition)
+	r.Get("/businesses/{id}/analytics/sites/{clientID}/pages-by-country", h.pagesByCountry)
+	r.Get("/businesses/{id}/analytics/sites/{clientID}/goals", h.goals)
+	r.Get("/businesses/{id}/analytics/sites/{clientID}/conversions", h.conversions)
 	r.Get("/businesses/{id}/analytics/sites/{clientID}/property-rules", h.listPropertyRules)
 }
 
 // WriteRoutes mounts analytics configuration endpoints under the caller's telemetry.write gate.
 func (h *Handler) WriteRoutes(r chi.Router) {
 	r.Put("/businesses/{id}/analytics/sites/{clientID}/property-rules", h.replacePropertyRules)
+	r.Post("/businesses/{id}/analytics/sites/{clientID}/goals", h.createGoal)
+	r.Patch("/businesses/{id}/analytics/sites/{clientID}/goals/{goalID}", h.editGoal)
+	r.Put("/businesses/{id}/analytics/sites/{clientID}/funnel", h.setFunnel)
 }
 
 // OverviewRoutes mounts the cross-business overview. It is deliberately NOT mounted with the other
@@ -116,6 +123,23 @@ func (h *Handler) summary(w http.ResponseWriter, r *http.Request) {
 	// Inclusive UTC day window ending today.
 	to := time.Now().UTC().Truncate(24 * time.Hour)
 	from := to.AddDate(0, 0, -(days - 1))
+
+	filters, valid := filtersFromRequest(r)
+	if !valid || (filters.active() && days > acquisitionDays) {
+		httpx.WriteError(w, r, errs.ErrValidation)
+		return
+	}
+	if filters.active() {
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+		report, err := h.Svc.filteredSummary(ctx, principalID, businessID, clientID, from, to, filters)
+		if err != nil {
+			httpx.WriteError(w, r, err)
+			return
+		}
+		httpx.WriteJSON(w, http.StatusOK, report)
+		return
+	}
 
 	sum, err := h.Svc.Summary(r.Context(), principalID, businessID, clientID, from, to)
 	if err != nil {

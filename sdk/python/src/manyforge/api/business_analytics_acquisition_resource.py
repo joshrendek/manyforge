@@ -21,6 +21,7 @@ from typing import Optional
 from typing_extensions import Annotated
 from uuid import UUID
 from manyforge.models.analytics_acquisition import AnalyticsAcquisition
+from manyforge.models.get_analytics_acquisition_channel_enum import GetAnalyticsAcquisitionChannelEnum
 
 class BusinessAnalyticsAcquisitionResource:
     def __init__(self, transport: SyncTransport, bindings: Mapping[str, str] | None = None) -> None:
@@ -37,6 +38,12 @@ class BusinessAnalyticsAcquisitionResource:
 
         event_name: str | UnsetType = UNSET,
 
+        country: str | UnsetType = UNSET,
+
+        channel: GetAnalyticsAcquisitionChannelEnum | UnsetType = UNSET,
+
+        landing_path: str | UnsetType = UNSET,
+
         request_options: RequestOptions | None = None,
     ) -> AnalyticsAcquisition:
         request = Request(
@@ -52,6 +59,9 @@ class BusinessAnalyticsAcquisitionResource:
             query=(
                 QueryParameter("days", days, "form", True),
                 QueryParameter("event_name", event_name, "form", True),
+                QueryParameter("country", country, "form", True),
+                QueryParameter("channel", channel, "form", True),
+                QueryParameter("landing_path", landing_path, "form", True),
             ),
             headers={
             },
@@ -79,6 +89,12 @@ class AsyncBusinessAnalyticsAcquisitionResource:
 
         event_name: str | UnsetType = UNSET,
 
+        country: str | UnsetType = UNSET,
+
+        channel: GetAnalyticsAcquisitionChannelEnum | UnsetType = UNSET,
+
+        landing_path: str | UnsetType = UNSET,
+
         request_options: RequestOptions | None = None,
     ) -> AnalyticsAcquisition:
         request = Request(
@@ -94,6 +110,9 @@ class AsyncBusinessAnalyticsAcquisitionResource:
             query=(
                 QueryParameter("days", days, "form", True),
                 QueryParameter("event_name", event_name, "form", True),
+                QueryParameter("country", country, "form", True),
+                QueryParameter("channel", channel, "form", True),
+                QueryParameter("landing_path", landing_path, "form", True),
             ),
             headers={
             },

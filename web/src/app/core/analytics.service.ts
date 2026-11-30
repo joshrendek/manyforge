@@ -107,6 +107,7 @@ export interface AnalyticsSummary {
   to: string;
   // Common completed watermark for every rollup feeding the dashboard; null until all complete.
   data_as_of: string | null;
+  coverage_from?: string;
   pageviews: number;
   // PEAK DAILY unique visitors across the window — not a sum and not a cross-day total. The
   // visitor hash rotates daily by design, so no cross-day identifier exists to deduplicate with.
@@ -129,6 +130,7 @@ export interface AnalyticsSummary {
 }
 
 export interface AnalyticsSummaryComparison {
+  complete?: boolean;
   from: string;
   to: string;
   pageviews: number;
@@ -191,6 +193,74 @@ export interface BrowserSigningStatus {
   secret?: string;
 }
 
+export interface AnalyticsFilters {
+  country?: string;
+  channel?: string;
+  landing_path?: string;
+}
+
+export interface AnalyticsGoalInput {
+  name: string;
+  kind: 'event' | 'pageview';
+  matcher: string;
+}
+
+export interface AnalyticsGoal extends AnalyticsGoalInput {
+  id: string;
+  enabled_at: string;
+  archived_at: string | null;
+}
+
+export interface AnalyticsGoalSettings {
+  goals: AnalyticsGoal[];
+  funnel: {
+    id: string;
+    first_goal_id: string;
+    second_goal_id: string;
+    enabled_at: string;
+  } | null;
+  more_goals: boolean;
+}
+
+export interface ConversionCounts {
+  visits: number;
+  step_one: number;
+  converted: number;
+  goal_events: number;
+  unmatched_events: number;
+  rate: number | null;
+  step_one_rate: number | null;
+  step_two_rate: number | null;
+}
+
+export interface ConversionReport extends ConversionCounts {
+  from: string;
+  to: string;
+  coverage_from: string;
+  eligible_since: string;
+  archived_at: string | null;
+  data_as_of: string | null;
+  series: (ConversionCounts & { date: string })[];
+  landing_pages: (ConversionCounts & { value: string })[];
+  channels: (ConversionCounts & { value: string })[];
+  comparison: ConversionCounts & { from: string; to: string; complete: boolean };
+}
+
+export interface PagesByCountryReport {
+  measured: boolean;
+  coverage_from: string;
+  data_as_of: string | null;
+  rows: { country: string; path: string; pageviews: number; visitors: number; share: number }[];
+}
+
+function reportParams(days: number, filters: AnalyticsFilters): Record<string, string | number> {
+  const params: Record<string, string | number> = { days };
+  if (filters.country) params['country'] = filters.country;
+  if (filters.channel) params['channel'] = filters.channel;
+  if (filters.landing_path) params['landing_path'] = filters.landing_path;
+  return params;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AnalyticsService {
   private http = inject(HttpClient);
@@ -200,13 +270,56 @@ export class AnalyticsService {
     siteId: string,
     days: number,
     eventName: string,
+    filters: AnalyticsFilters = {},
   ): Observable<AcquisitionReport> {
-    const params: Record<string, string | number> = { days };
+    const params = reportParams(days, filters);
     if (eventName) params['event_name'] = eventName;
     return this.http.get<AcquisitionReport>(
       `/api/v1/businesses/${businessId}/analytics/sites/${siteId}/acquisition`,
       { params },
     );
+  }
+
+  pagesByCountry(business: string, site: string, days: number, filters: AnalyticsFilters) {
+    return this.http.get<PagesByCountryReport>(this.siteURL(business, site, 'pages-by-country'), {
+      params: reportParams(days, filters),
+    });
+  }
+
+  goals(business: string, site: string) {
+    return this.http.get<AnalyticsGoalSettings>(this.siteURL(business, site, 'goals'));
+  }
+
+  createGoal(business: string, site: string, goal: AnalyticsGoalInput) {
+    return this.http.post<AnalyticsGoal>(this.siteURL(business, site, 'goals'), goal);
+  }
+
+  editGoal(business: string, site: string, goal: string, change: { name?: string; archive?: true }) {
+    return this.http.patch<AnalyticsGoal>(this.siteURL(business, site, `goals/${goal}`), change);
+  }
+
+  setFunnel(business: string, site: string, first: string | null, second: string | null) {
+    return this.http.put<void>(this.siteURL(business, site, 'funnel'), {
+      first_goal_id: first,
+      second_goal_id: second,
+    });
+  }
+
+  conversions(
+    business: string,
+    site: string,
+    days: number,
+    filters: AnalyticsFilters,
+    selection: string,
+  ) {
+    const params = reportParams(days, filters);
+    if (selection === 'funnel') params['funnel'] = 'true';
+    else params['goal_id'] = selection;
+    return this.http.get<ConversionReport>(this.siteURL(business, site, 'conversions'), { params });
+  }
+
+  private siteURL(business: string, site: string, path: string): string {
+    return `/api/v1/businesses/${business}/analytics/sites/${site}/${path}`;
   }
 
   browserSigningStatus(businessId: string, siteId: string): Observable<BrowserSigningStatus> {
@@ -315,9 +428,15 @@ export class AnalyticsService {
     return this.http.get<AnalyticsOverview>(`/api/v1/analytics/overview?days=${days}`);
   }
 
-  summary(businessId: string, clientId: string, days: number): Observable<AnalyticsSummary> {
+  summary(
+    businessId: string,
+    clientId: string,
+    days: number,
+    filters: AnalyticsFilters = {},
+  ): Observable<AnalyticsSummary> {
     return this.http.get<AnalyticsSummary>(
-      `/api/v1/businesses/${businessId}/analytics/summary?client_id=${clientId}&days=${days}`,
+      `/api/v1/businesses/${businessId}/analytics/summary`,
+      { params: { client_id: clientId, ...reportParams(days, filters) } },
     );
   }
 

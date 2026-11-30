@@ -12,6 +12,7 @@ package manyforge
 type AnalyticsSummaryComparison struct {
 	AverageDailyVisitors              float64           `json:"average_daily_visitors"`
 	AverageDailyVisitorsChangePercent Optional[float64] `json:"average_daily_visitors_change_percent,omitzero"`
+	Complete                          Optional[bool]    `json:"complete,omitzero"`
 	DirectPageviews                   int64             `json:"direct_pageviews"`
 	DirectShare                       float64           `json:"direct_share"`
 	DirectShareChangePercentagePoints float64           `json:"direct_share_change_percentage_points"`
@@ -41,7 +42,7 @@ func (o *AnalyticsSummaryComparison) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	if err := nonNullFields(fields, "average_daily_visitors", "direct_pageviews", "direct_share", "direct_share_change_percentage_points", "from", "pageviews", "to"); err != nil {
+	if err := nonNullFields(fields, "average_daily_visitors", "complete", "direct_pageviews", "direct_share", "direct_share_change_percentage_points", "from", "pageviews", "to"); err != nil {
 		return err
 	}
 	type plain AnalyticsSummaryComparison

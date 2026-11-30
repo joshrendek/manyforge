@@ -36,6 +36,7 @@ type Summary struct {
 	DirectPageviews      int64             `json:"direct_pageviews"`
 	DirectShare          float64           `json:"direct_share"`
 	DataAsOf             *string           `json:"data_as_of"`
+	CoverageFrom         *string           `json:"coverage_from,omitempty"`
 	Comparison           SummaryComparison `json:"comparison"`
 	// Breakdowns is keyed by dimension ("device", "country", …). A dimension with no data is
 	// present but empty, so a dashboard can distinguish "nothing collected yet" from "not a
@@ -50,6 +51,7 @@ type Summary struct {
 // Percentage changes are null when the previous value is zero, because no finite percentage is
 // mathematically defined from that baseline. DirectShareChange is expressed in percentage points.
 type SummaryComparison struct {
+	Complete                          *bool    `json:"complete,omitempty"`
 	From                              string   `json:"from"`
 	To                                string   `json:"to"`
 	Pageviews                         int64    `json:"pageviews"`

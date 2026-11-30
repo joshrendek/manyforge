@@ -22,8 +22,11 @@ type BusinessAnalyticsAcquisitionResource struct {
 	binding   string
 }
 type BusinessAnalyticsAcquisitionGetParams struct {
-	Days      Optional[int32]
-	EventName Optional[string]
+	Days        Optional[int32]
+	EventName   Optional[string]
+	Country     Optional[string]
+	Channel     Optional[string]
+	LandingPath Optional[string]
 }
 
 // Get invokes getAnalyticsAcquisition.
@@ -39,6 +42,18 @@ func (r *BusinessAnalyticsAcquisitionResource) Get(ctx context.Context, clientID
 
 	if value, ok := params.EventName.Get(); ok {
 		addQuery(request.Query, "event_name", value, "form", true)
+	}
+
+	if value, ok := params.Country.Get(); ok {
+		addQuery(request.Query, "country", value, "form", true)
+	}
+
+	if value, ok := params.Channel.Get(); ok {
+		addQuery(request.Query, "channel", value, "form", true)
+	}
+
+	if value, ok := params.LandingPath.Get(); ok {
+		addQuery(request.Query, "landing_path", value, "form", true)
 	}
 
 	var result AnalyticsAcquisition

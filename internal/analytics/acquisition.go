@@ -3,11 +3,11 @@ package analytics
 import (
 	"context"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/manyforge/manyforge/internal/platform/errs"
 	"github.com/manyforge/manyforge/internal/platform/httpx"
 )
 
@@ -76,6 +76,10 @@ WITH site AS (
     FROM analytics_acquisition_daily a
     JOIN site s ON s.id = a.client_id AND s.tenant_root_id = a.tenant_root_id AND s.business_id = a.business_id
     WHERE a.bucket_date BETWEEN $3 AND $4
+      AND ($7::text IS NULL OR a.country=$7)
+      AND ($8::text='' OR a.channel=$8)
+      AND ($9::text='' OR a.landing_path=$9)
+      AND (($7 IS NULL AND $8='' AND $9='') OR a.landing_path<>'')
 ), facts AS MATERIALIZED (
     SELECT * FROM available WHERE event_name IN ('', $5)
 ), totals AS (
@@ -149,28 +153,26 @@ func (h *Handler) acquisition(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	days := defaultRangeDays
-	query := r.URL.Query()
-	if raw := query.Get("days"); raw != "" {
-		value, err := strconv.Atoi(raw)
-		if err != nil || value < 1 || value > acquisitionDays {
-			httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_days"})
-			return
-		}
-		days = value
+	from, to, validRange := reportRange(r)
+	filters, validFilters := filtersFromRequest(r)
+	eventName := r.URL.Query().Get("event_name")
+	if !validRange {
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_days"})
+		return
 	}
-	eventName := query.Get("event_name")
 	if eventName != "" && eventName != NormalizeEventName(eventName) {
 		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_event_name"})
 		return
 	}
-	to := time.Now().UTC().Truncate(24 * time.Hour)
-	from := to.AddDate(0, 0, 1-days)
+	if !validFilters {
+		httpx.WriteError(w, r, errs.ErrValidation)
+		return
+	}
 	var report AcquisitionReport
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 	err := h.Svc.DB.WithPrincipal(ctx, principal, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, acquisitionQuery, business, site, from, to, eventName, topN).Scan(&report)
+		return tx.QueryRow(ctx, acquisitionQuery, business, site, from, to, eventName, topN, filters.country, filters.channel, filters.landing).Scan(&report)
 	})
 	if err != nil {
 		httpx.WriteError(w, r, mapErr(err))

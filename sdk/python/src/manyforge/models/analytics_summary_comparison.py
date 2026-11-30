@@ -17,7 +17,7 @@ from pydantic import Field, StrictBool, StrictBytes, StrictFloat, StrictInt, Str
 from manyforge.model_support import Model, OpenEnum, JsonValue, UNSET, UnsetType
 
 from datetime import date
-from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt
 from typing import Any, ClassVar, Dict, List, Optional, Union
 from typing_extensions import Annotated
 
@@ -26,6 +26,7 @@ class AnalyticsSummaryComparison(Model):
     """AnalyticsSummaryComparison wire model. Unspecified fields are never sent."""
     average_daily_visitors: float = Field(..., alias="average_daily_visitors")
     average_daily_visitors_change_percent: float | None = Field(..., alias="average_daily_visitors_change_percent")
+    complete: StrictBool | UnsetType = Field(default=UNSET, alias="complete")
     direct_pageviews: StrictInt = Field(..., alias="direct_pageviews")
     direct_share: float = Field(..., alias="direct_share")
     direct_share_change_percentage_points: float = Field(..., alias="direct_share_change_percentage_points")

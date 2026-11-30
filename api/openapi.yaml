@@ -13657,6 +13657,24 @@ paths:
           minimum: 1
           maximum: 366
           default: 30
+      - name: country
+        in: query
+        description: Entry country as a two-letter code, or unknown for visits with no country.
+        schema:
+          type: string
+          maxLength: 7
+      - name: channel
+        in: query
+        description: Channel assigned at the first eligible browser pageview of the UTC day.
+        schema:
+          type: string
+          enum: [paid, ai_assistant, organic_search, social, referral, direct]
+      - name: landing_path
+        in: query
+        description: Exact normalized landing path of the same-day visit.
+        schema:
+          type: string
+          maxLength: 512
       responses:
         '200':
           description: Aggregates
@@ -13735,6 +13753,24 @@ paths:
         schema:
           type: string
           maxLength: 64
+      - name: country
+        in: query
+        description: Entry country as a two-letter code, or unknown for visits with no country.
+        schema:
+          type: string
+          maxLength: 7
+      - name: channel
+        in: query
+        description: Channel assigned at the first eligible browser pageview of the UTC day.
+        schema:
+          type: string
+          enum: [paid, ai_assistant, organic_search, social, referral, direct]
+      - name: landing_path
+        in: query
+        description: Exact normalized landing path of the same-day visit.
+        schema:
+          type: string
+          maxLength: 512
       responses:
         '200':
           description: Get acquisition and attributed custom events
@@ -13943,6 +13979,454 @@ paths:
       x-manyforge-business-param: id
       tags:
       - AnalyticsBrowserSigning
+  /api/v1/businesses/{id}/analytics/sites/{clientID}/goals:
+    get:
+      summary: List site goals and the configured funnel
+      description: Requires telemetry.read.
+      operationId: listAnalyticsGoals
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: clientID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: List site goals and the configured funnel
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsGoalSettings'
+        '400':
+          description: Invalid analytics request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '404':
+          description: Site or goal unavailable to this caller
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Unexpected HTTP response, including a non-JSON proxy or transport error.
+      x-manyforge-audience: management
+      x-manyforge-resource: analyticsGoals
+      x-manyforge-method: list
+      x-manyforge-business-param: id
+      tags:
+      - AnalyticsGoals
+    post:
+      summary: Create a same-day conversion goal
+      description: Requires telemetry.write.
+      operationId: createAnalyticsGoal
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: clientID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalyticsGoalCreate'
+      responses:
+        '201':
+          description: Create a same-day conversion goal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsGoal'
+        '400':
+          description: Invalid analytics request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '404':
+          description: Site or goal unavailable to this caller
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '409':
+          description: The site already has 20 active goals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '413':
+          description: Request body exceeds 4 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Unexpected HTTP response, including a non-JSON proxy or transport error.
+      x-manyforge-audience: management
+      x-manyforge-resource: analyticsGoals
+      x-manyforge-method: create
+      x-manyforge-business-param: id
+      tags:
+      - AnalyticsGoals
+  /api/v1/businesses/{id}/analytics/sites/{clientID}/goals/{goalID}:
+    patch:
+      summary: Rename or archive a conversion goal
+      description: Requires telemetry.write.
+      operationId: editAnalyticsGoal
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: clientID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: goalID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalyticsGoalEdit'
+      responses:
+        '200':
+          description: Rename or archive a conversion goal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsGoal'
+        '400':
+          description: Invalid analytics request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '404':
+          description: Site or goal unavailable to this caller
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '413':
+          description: Request body exceeds 4 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Unexpected HTTP response, including a non-JSON proxy or transport error.
+      x-manyforge-audience: management
+      x-manyforge-resource: analyticsGoals
+      x-manyforge-method: edit
+      x-manyforge-business-param: id
+      tags:
+      - AnalyticsGoals
+  /api/v1/businesses/{id}/analytics/sites/{clientID}/funnel:
+    put:
+      summary: Set or clear the ordered funnel for a site
+      description: Requires telemetry.write. Supply two active goal ids in order, or send both fields explicitly null to clear the funnel.
+      operationId: setAnalyticsFunnel
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: clientID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalyticsFunnelSettings'
+      responses:
+        '204':
+          description: Set or clear the ordered funnel for a site
+        '400':
+          description: Invalid analytics request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '404':
+          description: Site or goal unavailable to this caller
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '413':
+          description: Request body exceeds 4 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Unexpected HTTP response, including a non-JSON proxy or transport error.
+      x-manyforge-audience: management
+      x-manyforge-resource: analyticsFunnel
+      x-manyforge-method: set
+      x-manyforge-business-param: id
+      tags:
+      - AnalyticsFunnel
+  /api/v1/businesses/{id}/analytics/sites/{clientID}/conversions:
+    get:
+      summary: Report same-day conversions for a goal or ordered funnel
+      description: Requires telemetry.read. Use goal_id for a goal or funnel=true for the configured ordered pair. Visits start on the same UTC day as the qualifying events.
+      operationId: getAnalyticsConversions
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: clientID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: days
+        in: query
+        description: Number of days ending today (UTC).
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 90
+          default: 30
+      - name: country
+        in: query
+        description: Entry country as a two-letter code, or unknown for visits with no country.
+        schema:
+          type: string
+          maxLength: 7
+      - name: channel
+        in: query
+        description: Channel assigned at the first eligible browser pageview of the UTC day.
+        schema:
+          type: string
+          enum: [paid, ai_assistant, organic_search, social, referral, direct]
+      - name: landing_path
+        in: query
+        description: Exact normalized landing path of the same-day visit.
+        schema:
+          type: string
+          maxLength: 512
+      - name: goal_id
+        in: query
+        description: A single goal owned by this site. Mutually exclusive with funnel.
+        schema:
+          type: string
+          format: uuid
+      - name: funnel
+        in: query
+        description: Set to true to report on the configured ordered funnel.
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: Report same-day conversions for a goal or ordered funnel
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsConversionReport'
+        '400':
+          description: Invalid analytics request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '404':
+          description: Site or goal unavailable to this caller
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Unexpected HTTP response, including a non-JSON proxy or transport error.
+      x-manyforge-audience: management
+      x-manyforge-resource: analyticsConversions
+      x-manyforge-method: get
+      x-manyforge-business-param: id
+      tags:
+      - AnalyticsConversions
+  /api/v1/businesses/{id}/analytics/sites/{clientID}/pages-by-country:
+    get:
+      summary: Report viewed pages by the visit entry country
+      description: Requires telemetry.read. Returns the top 20 page and country pairs by views. Country comes from the entry pageview.
+      operationId: getAnalyticsPagesByCountry
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: clientID
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: days
+        in: query
+        description: Number of days ending today (UTC).
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 90
+          default: 30
+      - name: country
+        in: query
+        description: Entry country as a two-letter code, or unknown for visits with no country.
+        schema:
+          type: string
+          maxLength: 7
+      - name: channel
+        in: query
+        description: Channel assigned at the first eligible browser pageview of the UTC day.
+        schema:
+          type: string
+          enum: [paid, ai_assistant, organic_search, social, referral, direct]
+      - name: landing_path
+        in: query
+        description: Exact normalized landing path of the same-day visit.
+        schema:
+          type: string
+          maxLength: 512
+      responses:
+        '200':
+          description: Report viewed pages by the visit entry country
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsPagesByCountry'
+        '400':
+          description: Invalid analytics request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '404':
+          description: Site or goal unavailable to this caller
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDataError'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Unexpected HTTP response, including a non-JSON proxy or transport error.
+      x-manyforge-audience: management
+      x-manyforge-resource: analyticsPageCountries
+      x-manyforge-method: get
+      x-manyforge-business-param: id
+      tags:
+      - AnalyticsPageCountries
   /api/v1/businesses/{id}/analytics/sites/{clientID}/property-rules:
     get:
       summary: List the custom-event properties retained for one site
@@ -17498,6 +17982,385 @@ components:
         secret:
           type: string
           description: One-time plaintext forwarding secret. Present only on issuance.
+    AnalyticsGoalCreate:
+      type: object
+      required:
+      - name
+      - kind
+      - matcher
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        kind:
+          type: string
+          enum: [event, pageview]
+        matcher:
+          type: string
+          minLength: 1
+          maxLength: 512
+    AnalyticsGoalEdit:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        archive:
+          type: boolean
+    AnalyticsGoal:
+      type: object
+      required:
+      - id
+      - name
+      - kind
+      - matcher
+      - enabled_at
+      - archived_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        kind:
+          type: string
+          enum: [event, pageview]
+        matcher:
+          type: string
+          minLength: 1
+          maxLength: 512
+        enabled_at:
+          type: string
+          format: date-time
+        archived_at:
+          type: string
+          format: date-time
+          nullable: true
+    AnalyticsFunnelSettings:
+      type: object
+      required:
+      - first_goal_id
+      - second_goal_id
+      properties:
+        first_goal_id:
+          type: string
+          format: uuid
+          nullable: true
+        second_goal_id:
+          type: string
+          format: uuid
+          nullable: true
+    AnalyticsFunnel:
+      type: object
+      required:
+      - id
+      - first_goal_id
+      - second_goal_id
+      - enabled_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_goal_id:
+          type: string
+          format: uuid
+        second_goal_id:
+          type: string
+          format: uuid
+        enabled_at:
+          type: string
+          format: date-time
+    AnalyticsGoalSettings:
+      type: object
+      required:
+      - goals
+      - funnel
+      - more_goals
+      properties:
+        goals:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsGoal'
+        funnel:
+          nullable: true
+          allOf:
+          - $ref: '#/components/schemas/AnalyticsFunnel'
+        more_goals:
+          type: boolean
+    AnalyticsConversionReport:
+      type: object
+      required:
+      - visits
+      - step_one
+      - converted
+      - goal_events
+      - unmatched_events
+      - rate
+      - step_one_rate
+      - step_two_rate
+      - from
+      - to
+      - coverage_from
+      - eligible_since
+      - archived_at
+      - data_as_of
+      - series
+      - landing_pages
+      - channels
+      - comparison
+      properties:
+        visits:
+          type: integer
+          format: int64
+          minimum: 0
+        step_one:
+          type: integer
+          format: int64
+          minimum: 0
+        converted:
+          type: integer
+          format: int64
+          minimum: 0
+        goal_events:
+          type: integer
+          format: int64
+          minimum: 0
+        unmatched_events:
+          type: integer
+          format: int64
+          minimum: 0
+        rate:
+          type: number
+          nullable: true
+        step_one_rate:
+          type: number
+          nullable: true
+        step_two_rate:
+          type: number
+          nullable: true
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        coverage_from:
+          type: string
+          format: date
+        eligible_since:
+          type: string
+          format: date-time
+        archived_at:
+          type: string
+          format: date-time
+          nullable: true
+        data_as_of:
+          type: string
+          format: date-time
+          nullable: true
+        series:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsConversionDay'
+        landing_pages:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsConversionBreakdown'
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsConversionBreakdown'
+        comparison:
+          $ref: '#/components/schemas/AnalyticsConversionComparison'
+    AnalyticsConversionDay:
+      type: object
+      required:
+      - visits
+      - step_one
+      - converted
+      - goal_events
+      - unmatched_events
+      - rate
+      - step_one_rate
+      - step_two_rate
+      - date
+      properties:
+        visits:
+          type: integer
+          format: int64
+          minimum: 0
+        step_one:
+          type: integer
+          format: int64
+          minimum: 0
+        converted:
+          type: integer
+          format: int64
+          minimum: 0
+        goal_events:
+          type: integer
+          format: int64
+          minimum: 0
+        unmatched_events:
+          type: integer
+          format: int64
+          minimum: 0
+        rate:
+          type: number
+          nullable: true
+        step_one_rate:
+          type: number
+          nullable: true
+        step_two_rate:
+          type: number
+          nullable: true
+        date:
+          type: string
+          format: date
+    AnalyticsConversionComparison:
+      type: object
+      required:
+      - visits
+      - step_one
+      - converted
+      - goal_events
+      - unmatched_events
+      - rate
+      - step_one_rate
+      - step_two_rate
+      - from
+      - to
+      - complete
+      properties:
+        visits:
+          type: integer
+          format: int64
+          minimum: 0
+        step_one:
+          type: integer
+          format: int64
+          minimum: 0
+        converted:
+          type: integer
+          format: int64
+          minimum: 0
+        goal_events:
+          type: integer
+          format: int64
+          minimum: 0
+        unmatched_events:
+          type: integer
+          format: int64
+          minimum: 0
+        rate:
+          type: number
+          nullable: true
+        step_one_rate:
+          type: number
+          nullable: true
+        step_two_rate:
+          type: number
+          nullable: true
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        complete:
+          type: boolean
+    AnalyticsConversionBreakdown:
+      type: object
+      required:
+      - visits
+      - step_one
+      - converted
+      - goal_events
+      - unmatched_events
+      - rate
+      - step_one_rate
+      - step_two_rate
+      - value
+      properties:
+        visits:
+          type: integer
+          format: int64
+          minimum: 0
+        step_one:
+          type: integer
+          format: int64
+          minimum: 0
+        converted:
+          type: integer
+          format: int64
+          minimum: 0
+        goal_events:
+          type: integer
+          format: int64
+          minimum: 0
+        unmatched_events:
+          type: integer
+          format: int64
+          minimum: 0
+        rate:
+          type: number
+          nullable: true
+        step_one_rate:
+          type: number
+          nullable: true
+        step_two_rate:
+          type: number
+          nullable: true
+        value:
+          type: string
+    AnalyticsPagesByCountry:
+      type: object
+      required:
+      - measured
+      - coverage_from
+      - data_as_of
+      - rows
+      properties:
+        measured:
+          type: boolean
+        coverage_from:
+          type: string
+          format: date
+        data_as_of:
+          type: string
+          format: date-time
+          nullable: true
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsPageCountry'
+    AnalyticsPageCountry:
+      type: object
+      required:
+      - country
+      - path
+      - pageviews
+      - visitors
+      - share
+      properties:
+        country:
+          type: string
+        path:
+          type: string
+        pageviews:
+          type: integer
+          format: int64
+          minimum: 0
+        visitors:
+          type: integer
+          format: int64
+          minimum: 0
+        share:
+          type: number
     AnalyticsEvent:
       type: object
       properties:
@@ -17783,6 +18646,9 @@ components:
       - breakdowns
       - property_breakdowns
       properties:
+        coverage_from:
+          type: string
+          format: date
         from:
           type: string
           format: date
@@ -17867,6 +18733,8 @@ components:
       - direct_share_change_percentage_points
       description: The immediately preceding inclusive window with the same number of calendar days.
       properties:
+        complete:
+          type: boolean
         from:
           type: string
           format: date
@@ -25051,6 +25919,10 @@ tags:
 - name: AiCredentialsCodexPkce
 - name: Analytics
 - name: AnalyticsAcquisition
+- name: AnalyticsConversions
+- name: AnalyticsFunnel
+- name: AnalyticsGoals
+- name: AnalyticsPageCountries
 - name: AnalyticsBrowserSigning
 - name: AnalyticsPropertyRules
 - name: AnalyticsSnippet

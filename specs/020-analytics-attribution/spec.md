@@ -236,16 +236,16 @@ Recommend wider rollups. The exact daily acquisition filter grain is entry count
 and landing path. It supports intersecting all three with AND semantics, and Page by country
 uses viewed path with the selected visit's entry country. Put separate daily facts behind each
 filterable summary or breakdown under this grain. Use separate daily projections for time series, pages, referrers, campaign, device, browser,
-country, event and approved properties. For the metrics that need distinct
-visitor-days and multiple selectable strata, precompute the eight subsets of the three supported
-filter dimensions per family with SQL grouping sets. Compute distinct counts before dropping
-dimensions. A visitor can hit several pages, event names or properties. Visitors from those
-rows cannot be summed for a site total. Use separately computed totals and share denominators.
+country, event and approved properties. Count distinct visitor-days at the full entry filter grain and for each reported value.
+A visitor-day belongs to exactly one entry tuple, so dropping entry dimensions can sum
+disjoint cells within a UTC day and one reported value. This stores one projection per
+observed tuple and eliminates the eight redundant filter projections. Record site totals
+separately because a visitor can view several pages or fire several different events.
 Filtered comparison uses the same filters and reports any missing prior-window coverage.
 
 The tradeoff is additional worker CPU and write/storage proportional to observed site-day filter
-tuples and breakdown values, up to eight aggregate projections per family before duplicates
-collapse. The existing top-value limits protect response size. Compute exact eligible totals
+tuples and breakdown values. Catch up one retained UTC day at a time before following the
+live ingestion watermark. The existing top-value limits protect response size. Compute exact eligible totals
 before ranking, and report coverage for any capped breakdown. Measure rows/day, bytes/day,
 worker duration and lag, plus 7/30/90-day p50/p95 latency on skewed, high-cardinality fixtures
 before releasing. Use scope, indexed range keys, bounded result sizes and query timeouts. Preserve

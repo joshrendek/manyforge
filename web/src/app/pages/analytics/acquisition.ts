@@ -1,9 +1,9 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, switchMap, tap } from 'rxjs';
-import { AcquisitionReport, AnalyticsService } from '../../core/analytics.service';
+import { AcquisitionReport, AnalyticsFilters, AnalyticsService } from '../../core/analytics.service';
 
-const channelLabels: Record<string, string> = {
+export const channelLabels: Record<string, string> = {
   paid: 'Paid',
   ai_assistant: 'AI assistant',
   organic_search: 'Organic search',
@@ -185,6 +185,7 @@ export class AcquisitionPanel {
   businessId = input.required<string>();
   siteId = input.required<string>();
   days = input.required<number>();
+  filters = input<AnalyticsFilters>({});
   eventName = signal('');
   private attempts = signal(0);
   private currentSite = '';
@@ -203,6 +204,7 @@ export class AcquisitionPanel {
       business: this.businessId(),
       site: this.siteId(),
       days: this.days(),
+      filters: this.filters(),
       event: this.eventName(),
       attempt: this.attempts(),
     }));
@@ -217,8 +219,8 @@ export class AcquisitionPanel {
           this.loading.set(true);
           this.error.set(false);
         }),
-        switchMap(({ business, site, days, event }) =>
-          this.api.acquisition(business, site, days, event).pipe(
+        switchMap(({ business, site, days, filters, event }) =>
+          this.api.acquisition(business, site, days, event, filters).pipe(
             catchError(() => {
               this.error.set(true);
               this.loading.set(false);

@@ -40,6 +40,12 @@ public class BusinessAnalyticsAcquisitionResource {
 
     private final String eventName;
 
+    private final String country;
+
+    private final String channel;
+
+    private final String landingPath;
+
     private BusinessAnalyticsAcquisitionGetParams(Builder builder) {
 
       this.clientID = builder.clientID;
@@ -47,6 +53,12 @@ public class BusinessAnalyticsAcquisitionResource {
       this.days = builder.days;
 
       this.eventName = builder.eventName;
+
+      this.country = builder.country;
+
+      this.channel = builder.channel;
+
+      this.landingPath = builder.landingPath;
 
     }
     public static Builder builder() { return new Builder(); }
@@ -58,6 +70,12 @@ public class BusinessAnalyticsAcquisitionResource {
       builder.days = days;
 
       builder.eventName = eventName;
+
+      builder.country = country;
+
+      builder.channel = channel;
+
+      builder.landingPath = landingPath;
 
       return builder;
     }
@@ -71,6 +89,15 @@ public class BusinessAnalyticsAcquisitionResource {
 
       private String eventName;
       public Builder eventName(String value) { this.eventName = value; return this; }
+
+      private String country;
+      public Builder country(String value) { this.country = value; return this; }
+
+      private String channel;
+      public Builder channel(String value) { this.channel = value; return this; }
+
+      private String landingPath;
+      public Builder landingPath(String value) { this.landingPath = value; return this; }
 
       public BusinessAnalyticsAcquisitionGetParams build() { return new BusinessAnalyticsAcquisitionGetParams(this); }
     }
@@ -88,6 +115,12 @@ public class BusinessAnalyticsAcquisitionResource {
     parameters.add(new Request.Parameter("days", "query", params.days, ""));
 
     parameters.add(new Request.Parameter("event_name", "query", params.eventName, ""));
+
+    parameters.add(new Request.Parameter("country", "query", params.country, ""));
+
+    parameters.add(new Request.Parameter("channel", "query", params.channel, ""));
+
+    parameters.add(new Request.Parameter("landing_path", "query", params.landingPath, ""));
     return new Request<>("GET", "/api/v1/businesses/{id}/analytics/sites/{clientID}/acquisition", parameters, null, "", true, "management", false, null, new TypeReference<AnalyticsAcquisition>() {});
   }
   public AnalyticsAcquisition get(BusinessAnalyticsAcquisitionGetParams params) { return get(params, RequestOptions.DEFAULT); }

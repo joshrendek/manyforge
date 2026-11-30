@@ -21,6 +21,10 @@ public final class Resources {
     private final BusinessAnalytics analytics;
     private final BusinessAnalyticsAcquisition analyticsAcquisition;
     private final BusinessAnalyticsBrowserSigning analyticsBrowserSigning;
+    private final BusinessAnalyticsConversions analyticsConversions;
+    private final BusinessAnalyticsFunnel analyticsFunnel;
+    private final BusinessAnalyticsGoals analyticsGoals;
+    private final BusinessAnalyticsPageCountries analyticsPageCountries;
     private final BusinessApprovals approvals;
     private final BusinessAudit audit;
     private final BusinessAutomations automations;
@@ -53,6 +57,10 @@ public final class Resources {
       this.analytics = new BusinessAnalytics(transport, binding);
       this.analyticsAcquisition = new BusinessAnalyticsAcquisition(transport, binding);
       this.analyticsBrowserSigning = new BusinessAnalyticsBrowserSigning(transport, binding);
+      this.analyticsConversions = new BusinessAnalyticsConversions(transport, binding);
+      this.analyticsFunnel = new BusinessAnalyticsFunnel(transport, binding);
+      this.analyticsGoals = new BusinessAnalyticsGoals(transport, binding);
+      this.analyticsPageCountries = new BusinessAnalyticsPageCountries(transport, binding);
       this.approvals = new BusinessApprovals(transport, binding);
       this.audit = new BusinessAudit(transport, binding);
       this.automations = new BusinessAutomations(transport, binding);
@@ -84,6 +92,10 @@ public final class Resources {
     public BusinessAnalytics analytics() { return analytics; }
     public BusinessAnalyticsAcquisition analyticsAcquisition() { return analyticsAcquisition; }
     public BusinessAnalyticsBrowserSigning analyticsBrowserSigning() { return analyticsBrowserSigning; }
+    public BusinessAnalyticsConversions analyticsConversions() { return analyticsConversions; }
+    public BusinessAnalyticsFunnel analyticsFunnel() { return analyticsFunnel; }
+    public BusinessAnalyticsGoals analyticsGoals() { return analyticsGoals; }
+    public BusinessAnalyticsPageCountries analyticsPageCountries() { return analyticsPageCountries; }
     public BusinessApprovals approvals() { return approvals; }
     public BusinessAudit audit() { return audit; }
     public BusinessAutomations automations() { return automations; }
@@ -198,6 +210,26 @@ public final class Resources {
   }
   public static class BusinessAnalyticsBrowserSigning extends BusinessAnalyticsBrowserSigningResource {
     public BusinessAnalyticsBrowserSigning(Transport transport, String binding) {
+      super(transport, binding);
+    }
+  }
+  public static class BusinessAnalyticsConversions extends BusinessAnalyticsConversionsResource {
+    public BusinessAnalyticsConversions(Transport transport, String binding) {
+      super(transport, binding);
+    }
+  }
+  public static class BusinessAnalyticsFunnel extends BusinessAnalyticsFunnelResource {
+    public BusinessAnalyticsFunnel(Transport transport, String binding) {
+      super(transport, binding);
+    }
+  }
+  public static class BusinessAnalyticsGoals extends BusinessAnalyticsGoalsResource {
+    public BusinessAnalyticsGoals(Transport transport, String binding) {
+      super(transport, binding);
+    }
+  }
+  public static class BusinessAnalyticsPageCountries extends BusinessAnalyticsPageCountriesResource {
+    public BusinessAnalyticsPageCountries(Transport transport, String binding) {
       super(transport, binding);
     }
   }

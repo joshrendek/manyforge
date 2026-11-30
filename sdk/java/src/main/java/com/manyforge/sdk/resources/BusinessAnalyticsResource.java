@@ -38,11 +38,23 @@ public class BusinessAnalyticsResource {
 
     private final Integer days;
 
+    private final String country;
+
+    private final String channel;
+
+    private final String landingPath;
+
     private BusinessAnalyticsGetParams(Builder builder) {
 
       this.clientId = builder.clientId;
 
       this.days = builder.days;
+
+      this.country = builder.country;
+
+      this.channel = builder.channel;
+
+      this.landingPath = builder.landingPath;
 
     }
     public static Builder builder() { return new Builder(); }
@@ -53,6 +65,12 @@ public class BusinessAnalyticsResource {
 
       builder.days = days;
 
+      builder.country = country;
+
+      builder.channel = channel;
+
+      builder.landingPath = landingPath;
+
       return builder;
     }
     public static final class Builder {
@@ -62,6 +80,15 @@ public class BusinessAnalyticsResource {
 
       private Integer days;
       public Builder days(Integer value) { this.days = value; return this; }
+
+      private String country;
+      public Builder country(String value) { this.country = value; return this; }
+
+      private String channel;
+      public Builder channel(String value) { this.channel = value; return this; }
+
+      private String landingPath;
+      public Builder landingPath(String value) { this.landingPath = value; return this; }
 
       public BusinessAnalyticsGetParams build() { return new BusinessAnalyticsGetParams(this); }
     }
@@ -77,6 +104,12 @@ public class BusinessAnalyticsResource {
     parameters.add(new Request.Parameter("client_id", "query", params.clientId, ""));
 
     parameters.add(new Request.Parameter("days", "query", params.days, ""));
+
+    parameters.add(new Request.Parameter("country", "query", params.country, ""));
+
+    parameters.add(new Request.Parameter("channel", "query", params.channel, ""));
+
+    parameters.add(new Request.Parameter("landing_path", "query", params.landingPath, ""));
     return new Request<>("GET", "/api/v1/businesses/{id}/analytics/summary", parameters, null, "", true, "management", false, null, new TypeReference<AnalyticsSummary>() {});
   }
   public AnalyticsSummary get(BusinessAnalyticsGetParams params) { return get(params, RequestOptions.DEFAULT); }

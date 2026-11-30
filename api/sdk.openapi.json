@@ -2043,6 +2043,294 @@
         ],
         "type": "object"
       },
+      "AnalyticsConversionBreakdown": {
+        "properties": {
+          "converted": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "goal_events": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rate": {
+            "nullable": true,
+            "type": "number"
+          },
+          "step_one": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "step_one_rate": {
+            "nullable": true,
+            "type": "number"
+          },
+          "step_two_rate": {
+            "nullable": true,
+            "type": "number"
+          },
+          "unmatched_events": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "value": {
+            "type": "string"
+          },
+          "visits": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "visits",
+          "step_one",
+          "converted",
+          "goal_events",
+          "unmatched_events",
+          "rate",
+          "step_one_rate",
+          "step_two_rate",
+          "value"
+        ],
+        "type": "object"
+      },
+      "AnalyticsConversionComparison": {
+        "properties": {
+          "complete": {
+            "type": "boolean"
+          },
+          "converted": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "goal_events": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rate": {
+            "nullable": true,
+            "type": "number"
+          },
+          "step_one": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "step_one_rate": {
+            "nullable": true,
+            "type": "number"
+          },
+          "step_two_rate": {
+            "nullable": true,
+            "type": "number"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "unmatched_events": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "visits": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "visits",
+          "step_one",
+          "converted",
+          "goal_events",
+          "unmatched_events",
+          "rate",
+          "step_one_rate",
+          "step_two_rate",
+          "from",
+          "to",
+          "complete"
+        ],
+        "type": "object"
+      },
+      "AnalyticsConversionDay": {
+        "properties": {
+          "converted": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "goal_events": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rate": {
+            "nullable": true,
+            "type": "number"
+          },
+          "step_one": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "step_one_rate": {
+            "nullable": true,
+            "type": "number"
+          },
+          "step_two_rate": {
+            "nullable": true,
+            "type": "number"
+          },
+          "unmatched_events": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "visits": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "visits",
+          "step_one",
+          "converted",
+          "goal_events",
+          "unmatched_events",
+          "rate",
+          "step_one_rate",
+          "step_two_rate",
+          "date"
+        ],
+        "type": "object"
+      },
+      "AnalyticsConversionReport": {
+        "properties": {
+          "archived_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsConversionBreakdown"
+            },
+            "type": "array"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/AnalyticsConversionComparison"
+          },
+          "converted": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "coverage_from": {
+            "format": "date",
+            "type": "string"
+          },
+          "data_as_of": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "eligible_since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "goal_events": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "landing_pages": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsConversionBreakdown"
+            },
+            "type": "array"
+          },
+          "rate": {
+            "nullable": true,
+            "type": "number"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsConversionDay"
+            },
+            "type": "array"
+          },
+          "step_one": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "step_one_rate": {
+            "nullable": true,
+            "type": "number"
+          },
+          "step_two_rate": {
+            "nullable": true,
+            "type": "number"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "unmatched_events": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "visits": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "visits",
+          "step_one",
+          "converted",
+          "goal_events",
+          "unmatched_events",
+          "rate",
+          "step_one_rate",
+          "step_two_rate",
+          "from",
+          "to",
+          "coverage_from",
+          "eligible_since",
+          "archived_at",
+          "data_as_of",
+          "series",
+          "landing_pages",
+          "channels",
+          "comparison"
+        ],
+        "type": "object"
+      },
       "AnalyticsDayPoint": {
         "properties": {
           "date": {
@@ -2092,6 +2380,162 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "AnalyticsFunnel": {
+        "properties": {
+          "enabled_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "first_goal_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "second_goal_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "first_goal_id",
+          "second_goal_id",
+          "enabled_at"
+        ],
+        "type": "object"
+      },
+      "AnalyticsFunnelSettings": {
+        "properties": {
+          "first_goal_id": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          },
+          "second_goal_id": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "first_goal_id",
+          "second_goal_id"
+        ],
+        "type": "object"
+      },
+      "AnalyticsGoal": {
+        "properties": {
+          "archived_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "enabled_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "event",
+              "pageview"
+            ],
+            "type": "string"
+          },
+          "matcher": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "matcher",
+          "enabled_at",
+          "archived_at"
+        ],
+        "type": "object"
+      },
+      "AnalyticsGoalCreate": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "event",
+              "pageview"
+            ],
+            "type": "string"
+          },
+          "matcher": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "matcher"
+        ],
+        "type": "object"
+      },
+      "AnalyticsGoalEdit": {
+        "properties": {
+          "archive": {
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AnalyticsGoalSettings": {
+        "properties": {
+          "funnel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnalyticsFunnel"
+              }
+            ],
+            "nullable": true
+          },
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsGoal"
+            },
+            "type": "array"
+          },
+          "more_goals": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "goals",
+          "funnel",
+          "more_goals"
+        ],
         "type": "object"
       },
       "AnalyticsHostCount": {
@@ -2182,6 +2626,66 @@
           "visitors",
           "average_daily_visitors",
           "series"
+        ],
+        "type": "object"
+      },
+      "AnalyticsPageCountry": {
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "pageviews": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "share": {
+            "type": "number"
+          },
+          "visitors": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "country",
+          "path",
+          "pageviews",
+          "visitors",
+          "share"
+        ],
+        "type": "object"
+      },
+      "AnalyticsPagesByCountry": {
+        "properties": {
+          "coverage_from": {
+            "format": "date",
+            "type": "string"
+          },
+          "data_as_of": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "measured": {
+            "type": "boolean"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsPageCountry"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "measured",
+          "coverage_from",
+          "data_as_of",
+          "rows"
         ],
         "type": "object"
       },
@@ -2415,6 +2919,10 @@
           "comparison": {
             "$ref": "#/components/schemas/AnalyticsSummaryComparison"
           },
+          "coverage_from": {
+            "format": "date",
+            "type": "string"
+          },
           "data_as_of": {
             "description": "Minimum completed watermark shared by the pageview, standard-dimension, and governed-\nproperty rollups. Null until all three have completed. This global processing\ntimestamp contains no tenant data.\n",
             "format": "date-time",
@@ -2507,6 +3015,9 @@
             "format": "double",
             "nullable": true,
             "type": "number"
+          },
+          "complete": {
+            "type": "boolean"
           },
           "direct_pageviews": {
             "format": "int64",
@@ -15191,6 +15702,40 @@
               "maxLength": 64,
               "type": "string"
             }
+          },
+          {
+            "description": "Entry country as a two-letter code, or unknown for visits with no country.",
+            "in": "query",
+            "name": "country",
+            "schema": {
+              "maxLength": 7,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Channel assigned at the first eligible browser pageview of the UTC day.",
+            "in": "query",
+            "name": "channel",
+            "schema": {
+              "enum": [
+                "paid",
+                "ai_assistant",
+                "organic_search",
+                "social",
+                "referral",
+                "direct"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact normalized landing path of the same-day visit.",
+            "in": "query",
+            "name": "landing_path",
+            "schema": {
+              "maxLength": 512,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -15256,6 +15801,717 @@
         "x-manyforge-business-param": "id",
         "x-manyforge-method": "get",
         "x-manyforge-resource": "analyticsAcquisition"
+      }
+    },
+    "/api/v1/businesses/{id}/analytics/sites/{clientID}/conversions": {
+      "get": {
+        "description": "Requires telemetry.read. Use goal_id for a goal or funnel=true for the configured ordered pair. Visits start on the same UTC day as the qualifying events.",
+        "operationId": "getAnalyticsConversions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clientID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Number of days ending today (UTC).",
+            "in": "query",
+            "name": "days",
+            "schema": {
+              "default": 30,
+              "maximum": 90,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Entry country as a two-letter code, or unknown for visits with no country.",
+            "in": "query",
+            "name": "country",
+            "schema": {
+              "maxLength": 7,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Channel assigned at the first eligible browser pageview of the UTC day.",
+            "in": "query",
+            "name": "channel",
+            "schema": {
+              "enum": [
+                "paid",
+                "ai_assistant",
+                "organic_search",
+                "social",
+                "referral",
+                "direct"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact normalized landing path of the same-day visit.",
+            "in": "query",
+            "name": "landing_path",
+            "schema": {
+              "maxLength": 512,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A single goal owned by this site. Mutually exclusive with funnel.",
+            "in": "query",
+            "name": "goal_id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Set to true to report on the configured ordered funnel.",
+            "in": "query",
+            "name": "funnel",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsConversionReport"
+                }
+              }
+            },
+            "description": "Report same-day conversions for a goal or ordered funnel"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Invalid analytics request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Site or goal unavailable to this caller"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "default": {
+            "description": "Unexpected HTTP response, including a non-JSON proxy or transport error."
+          }
+        },
+        "summary": "Report same-day conversions for a goal or ordered funnel",
+        "tags": [
+          "AnalyticsConversions"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "get",
+        "x-manyforge-resource": "analyticsConversions"
+      }
+    },
+    "/api/v1/businesses/{id}/analytics/sites/{clientID}/funnel": {
+      "put": {
+        "description": "Requires telemetry.write. Supply two active goal ids in order, or send both fields explicitly null to clear the funnel.",
+        "operationId": "setAnalyticsFunnel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clientID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticsFunnelSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Set or clear the ordered funnel for a site"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Invalid analytics request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Site or goal unavailable to this caller"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Request body exceeds 4 KiB"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "default": {
+            "description": "Unexpected HTTP response, including a non-JSON proxy or transport error."
+          }
+        },
+        "summary": "Set or clear the ordered funnel for a site",
+        "tags": [
+          "AnalyticsFunnel"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "set",
+        "x-manyforge-resource": "analyticsFunnel"
+      }
+    },
+    "/api/v1/businesses/{id}/analytics/sites/{clientID}/goals": {
+      "get": {
+        "description": "Requires telemetry.read.",
+        "operationId": "listAnalyticsGoals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clientID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsGoalSettings"
+                }
+              }
+            },
+            "description": "List site goals and the configured funnel"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Invalid analytics request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Site or goal unavailable to this caller"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "default": {
+            "description": "Unexpected HTTP response, including a non-JSON proxy or transport error."
+          }
+        },
+        "summary": "List site goals and the configured funnel",
+        "tags": [
+          "AnalyticsGoals"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "list",
+        "x-manyforge-resource": "analyticsGoals"
+      },
+      "post": {
+        "description": "Requires telemetry.write.",
+        "operationId": "createAnalyticsGoal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clientID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticsGoalCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsGoal"
+                }
+              }
+            },
+            "description": "Create a same-day conversion goal"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Invalid analytics request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Site or goal unavailable to this caller"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "The site already has 20 active goals"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Request body exceeds 4 KiB"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "default": {
+            "description": "Unexpected HTTP response, including a non-JSON proxy or transport error."
+          }
+        },
+        "summary": "Create a same-day conversion goal",
+        "tags": [
+          "AnalyticsGoals"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "create",
+        "x-manyforge-resource": "analyticsGoals"
+      }
+    },
+    "/api/v1/businesses/{id}/analytics/sites/{clientID}/goals/{goalID}": {
+      "patch": {
+        "description": "Requires telemetry.write.",
+        "operationId": "editAnalyticsGoal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clientID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "goalID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticsGoalEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsGoal"
+                }
+              }
+            },
+            "description": "Rename or archive a conversion goal"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Invalid analytics request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Site or goal unavailable to this caller"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Request body exceeds 4 KiB"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "default": {
+            "description": "Unexpected HTTP response, including a non-JSON proxy or transport error."
+          }
+        },
+        "summary": "Rename or archive a conversion goal",
+        "tags": [
+          "AnalyticsGoals"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "edit",
+        "x-manyforge-resource": "analyticsGoals"
+      }
+    },
+    "/api/v1/businesses/{id}/analytics/sites/{clientID}/pages-by-country": {
+      "get": {
+        "description": "Requires telemetry.read. Returns the top 20 page and country pairs by views. Country comes from the entry pageview.",
+        "operationId": "getAnalyticsPagesByCountry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clientID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Number of days ending today (UTC).",
+            "in": "query",
+            "name": "days",
+            "schema": {
+              "default": 30,
+              "maximum": 90,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Entry country as a two-letter code, or unknown for visits with no country.",
+            "in": "query",
+            "name": "country",
+            "schema": {
+              "maxLength": 7,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Channel assigned at the first eligible browser pageview of the UTC day.",
+            "in": "query",
+            "name": "channel",
+            "schema": {
+              "enum": [
+                "paid",
+                "ai_assistant",
+                "organic_search",
+                "social",
+                "referral",
+                "direct"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact normalized landing path of the same-day visit.",
+            "in": "query",
+            "name": "landing_path",
+            "schema": {
+              "maxLength": 512,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsPagesByCountry"
+                }
+              }
+            },
+            "description": "Report viewed pages by the visit entry country"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Invalid analytics request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Site or goal unavailable to this caller"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "default": {
+            "description": "Unexpected HTTP response, including a non-JSON proxy or transport error."
+          }
+        },
+        "summary": "Report viewed pages by the visit entry country",
+        "tags": [
+          "AnalyticsPageCountries"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "get",
+        "x-manyforge-resource": "analyticsPageCountries"
       }
     },
     "/api/v1/businesses/{id}/analytics/sites/{clientID}/property-rules": {
@@ -15751,6 +17007,40 @@
               "maximum": 366,
               "minimum": 1,
               "type": "integer"
+            }
+          },
+          {
+            "description": "Entry country as a two-letter code, or unknown for visits with no country.",
+            "in": "query",
+            "name": "country",
+            "schema": {
+              "maxLength": 7,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Channel assigned at the first eligible browser pageview of the UTC day.",
+            "in": "query",
+            "name": "channel",
+            "schema": {
+              "enum": [
+                "paid",
+                "ai_assistant",
+                "organic_search",
+                "social",
+                "referral",
+                "direct"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact normalized landing path of the same-day visit.",
+            "in": "query",
+            "name": "landing_path",
+            "schema": {
+              "maxLength": 512,
+              "type": "string"
             }
           }
         ],
@@ -33676,6 +34966,18 @@
     },
     {
       "name": "AnalyticsBrowserSigning"
+    },
+    {
+      "name": "AnalyticsConversions"
+    },
+    {
+      "name": "AnalyticsFunnel"
+    },
+    {
+      "name": "AnalyticsGoals"
+    },
+    {
+      "name": "AnalyticsPageCountries"
     },
     {
       "name": "AnalyticsPropertyRules"

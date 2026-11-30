@@ -23,7 +23,24 @@ export interface BusinessAnalyticsGetParams {
 
     days?: number;
 
+    country?: string;
+
+    channel?: GetAnalyticsSummaryChannelEnum;
+
+    landingPath?: string;
+
 }
+
+export const GetAnalyticsSummaryChannelEnum = {
+    Paid: 'paid',
+    AiAssistant: 'ai_assistant',
+    OrganicSearch: 'organic_search',
+    Social: 'social',
+    Referral: 'referral',
+    Direct: 'direct',
+
+} as const;
+export type GetAnalyticsSummaryChannelEnum = typeof GetAnalyticsSummaryChannelEnum[keyof typeof GetAnalyticsSummaryChannelEnum] | (string & {});
 
 
 export class BusinessAnalyticsApi extends Resource {
@@ -33,7 +50,7 @@ export class BusinessAnalyticsApi extends Resource {
             method: 'GET',
             path: '/api/v1/businesses/{id}/analytics/summary',
             pathParams: { ...this.scope,  },
-            query: [{ name: 'client_id', value: params.clientId, style: 'form', explode: true }, { name: 'days', value: params.days, style: 'form', explode: true }, ],
+            query: [{ name: 'client_id', value: params.clientId, style: 'form', explode: true }, { name: 'days', value: params.days, style: 'form', explode: true }, { name: 'country', value: params.country, style: 'form', explode: true }, { name: 'channel', value: params.channel, style: 'form', explode: true }, { name: 'landing_path', value: params.landingPath, style: 'form', explode: true }, ],
             headers: {  },
             authenticated: true,
             audience: 'management',

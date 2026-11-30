@@ -25,7 +25,24 @@ export interface BusinessAnalyticsAcquisitionGetParams {
 
     eventName?: string;
 
+    country?: string;
+
+    channel?: GetAnalyticsAcquisitionChannelEnum;
+
+    landingPath?: string;
+
 }
+
+export const GetAnalyticsAcquisitionChannelEnum = {
+    Paid: 'paid',
+    AiAssistant: 'ai_assistant',
+    OrganicSearch: 'organic_search',
+    Social: 'social',
+    Referral: 'referral',
+    Direct: 'direct',
+
+} as const;
+export type GetAnalyticsAcquisitionChannelEnum = typeof GetAnalyticsAcquisitionChannelEnum[keyof typeof GetAnalyticsAcquisitionChannelEnum] | (string & {});
 
 
 export class BusinessAnalyticsAcquisitionApi extends Resource {
@@ -35,7 +52,7 @@ export class BusinessAnalyticsAcquisitionApi extends Resource {
             method: 'GET',
             path: '/api/v1/businesses/{id}/analytics/sites/{clientID}/acquisition',
             pathParams: { ...this.scope, 'clientID': String(params.clientID),  },
-            query: [{ name: 'days', value: params.days, style: 'form', explode: true }, { name: 'event_name', value: params.eventName, style: 'form', explode: true }, ],
+            query: [{ name: 'days', value: params.days, style: 'form', explode: true }, { name: 'event_name', value: params.eventName, style: 'form', explode: true }, { name: 'country', value: params.country, style: 'form', explode: true }, { name: 'channel', value: params.channel, style: 'form', explode: true }, { name: 'landing_path', value: params.landingPath, style: 'form', explode: true }, ],
             headers: {  },
             authenticated: true,
             audience: 'management',

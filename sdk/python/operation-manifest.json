@@ -760,6 +760,14 @@
     "pagination": null
   },
   {
+    "operationId": "createAnalyticsGoal",
+    "resource": "analyticsGoals",
+    "method": "create",
+    "audience": "management",
+    "businessParam": "id",
+    "pagination": null
+  },
+  {
     "operationId": "createAutomation",
     "resource": "automations",
     "method": "create",
@@ -1096,6 +1104,14 @@
     "pagination": null
   },
   {
+    "operationId": "editAnalyticsGoal",
+    "resource": "analyticsGoals",
+    "method": "edit",
+    "audience": "management",
+    "businessParam": "id",
+    "pagination": null
+  },
+  {
     "operationId": "enrollAutomationSubscriber",
     "resource": "automations.enrollments",
     "method": "create",
@@ -1160,11 +1176,27 @@
     "pagination": null
   },
   {
+    "operationId": "getAnalyticsConversions",
+    "resource": "analyticsConversions",
+    "method": "get",
+    "audience": "management",
+    "businessParam": "id",
+    "pagination": null
+  },
+  {
     "operationId": "getAnalyticsOverview",
     "resource": "analytics",
     "method": "get",
     "audience": "management",
     "businessParam": null,
+    "pagination": null
+  },
+  {
+    "operationId": "getAnalyticsPagesByCountry",
+    "resource": "analyticsPageCountries",
+    "method": "get",
+    "audience": "management",
+    "businessParam": "id",
     "pagination": null
   },
   {
@@ -1447,6 +1479,14 @@
   {
     "operationId": "listAgents",
     "resource": "agents",
+    "method": "list",
+    "audience": "management",
+    "businessParam": "id",
+    "pagination": null
+  },
+  {
+    "operationId": "listAnalyticsGoals",
+    "resource": "analyticsGoals",
     "method": "list",
     "audience": "management",
     "businessParam": "id",
@@ -1960,6 +2000,14 @@
     "method": "sendVerification",
     "audience": "server",
     "businessParam": null,
+    "pagination": null
+  },
+  {
+    "operationId": "setAnalyticsFunnel",
+    "resource": "analyticsFunnel",
+    "method": "set",
+    "audience": "management",
+    "businessParam": "id",
     "pagination": null
   },
   {

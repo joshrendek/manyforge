@@ -161,6 +161,13 @@ async function installStack(page: Page, opts: { summary?: unknown } = {}) {
   await page.route(`**/api/v1/businesses/${BIZ_ID}/analytics/sites/${SITE_ID}/acquisition**`, (route) =>
     route.fulfill({ json: { coverage_from: summary.to, series: [] } }),
   );
+  const siteAPI = `**/api/v1/businesses/${BIZ_ID}/analytics/sites/${SITE_ID}`;
+  await page.route(`${siteAPI}/goals`, (route) =>
+    route.fulfill({ json: { goals: [], funnel: null, more_goals: false } }),
+  );
+  await page.route(`${siteAPI}/pages-by-country**`, (route) =>
+    route.fulfill({ json: { measured: false, coverage_from: summary.to, data_as_of: null, rows: [] } }),
+  );
 }
 
 test('sites screen lists analytics sites and renders a complete embed tag', async ({ page }) => {
@@ -644,4 +651,164 @@ test('server forwarding displays a signing secret once and can disable it', asyn
   await page.getByRole('button', { name: 'Disable forwarding' }).click();
   await page.getByRole('button', { name: 'Confirm disable' }).click();
   await expect(page.getByTestId('browser-signing-status')).toHaveText('Disabled');
+});
+
+const GOAL_ID = '66666666-6666-6666-6666-666666666666';
+const INSTALL_GOAL_ID = '77777777-7777-7777-7777-777777777777';
+const CONVERSIONS_API = `**/api/v1/businesses/${BIZ_ID}/analytics/sites/${SITE_ID}`;
+const goalRow = {
+  id: GOAL_ID,
+  name: 'Signup',
+  kind: 'event',
+  matcher: 'signup_created',
+  enabled_at: '2026-07-20T12:00:00Z',
+  archived_at: null as string | null,
+};
+
+function conversionFixture(ordered = false) {
+  const counts = {
+    visits: 4,
+    step_one: 2,
+    converted: ordered ? 1 : 2,
+    goal_events: 3,
+    unmatched_events: 1,
+    rate: ordered ? 25 : 50,
+    step_one_rate: ordered ? 50 : null,
+    step_two_rate: ordered ? 50 : null,
+  };
+  return {
+    ...counts,
+    from: summary.from,
+    to: summary.to,
+    coverage_from: '2026-07-20',
+    eligible_since: goalRow.enabled_at,
+    archived_at: null,
+    data_as_of: summary.data_as_of,
+    series: [{ date: summary.to, ...counts }],
+    landing_pages: [{ value: '/pricing', ...counts }],
+    channels: [{ value: 'organic_search', ...counts }],
+    comparison: { from: summary.comparison.from, to: summary.comparison.to, complete: false },
+  };
+}
+
+test('creates, renames and archives a conversion goal from the dashboard', async ({ page }) => {
+  await installStack(page);
+  let goal: typeof goalRow | null = null;
+  await page.route(`${CONVERSIONS_API}/goals`, (route) => {
+    if (route.request().method() === 'POST') {
+      expect(route.request().postDataJSON()).toEqual({
+        name: 'Signup', kind: 'event', matcher: 'signup_created',
+      });
+      goal = { ...goalRow };
+      return route.fulfill({ status: 201, json: goal });
+    }
+    return route.fulfill({ json: { goals: goal ? [goal] : [], funnel: null, more_goals: false } });
+  });
+  await page.route(`${CONVERSIONS_API}/goals/${GOAL_ID}`, (route) => {
+    const update = route.request().postDataJSON();
+    goal = { ...goalRow, ...goal, ...(update.name ? { name: update.name } : {}) };
+    if (update.archive) goal.archived_at = '2026-07-25T19:00:00Z';
+    return route.fulfill({ json: goal });
+  });
+  await page.route(`${CONVERSIONS_API}/conversions**`, (route) =>
+    route.fulfill({ json: conversionFixture() }),
+  );
+  await page.goto(`/analytics/${BIZ_ID}/${SITE_ID}`);
+  const conversions = page.getByRole('region', { name: 'Conversions' });
+  await conversions.getByText('Manage goals and funnel').click();
+  const form = conversions.getByRole('form', { name: 'Create a goal' });
+  await form.getByLabel('Goal name').fill('Signup');
+  await form.getByLabel('Event name').fill('signup_created');
+  await form.getByRole('button', { name: 'Create goal' }).click();
+  await expect(conversions.getByTestId('conversion-totals')).toContainText('2 of 4');
+  await expect(conversions.getByRole('table', { name: 'Conversions by landing page' })).toContainText('/pricing');
+  await expect(conversions.getByRole('table', { name: 'Conversions by channel' })).toContainText('Organic search');
+  await conversions.getByRole('button', { name: 'Rename Signup' }).click();
+  const rename = conversions.getByRole('form', { name: 'Rename goal' });
+  await rename.getByLabel('Goal name').fill('Completed signup');
+  await rename.getByRole('button', { name: 'Save name' }).click();
+  await conversions.getByRole('button', { name: 'Archive Completed signup' }).click();
+  await conversions.getByRole('button', { name: 'Confirm archive' }).click();
+  await expect(conversions.getByRole('option', { name: 'Completed signup (archived)' })).toHaveCount(1);
+});
+
+test('applies URL filters to traffic, acquisition, conversions and page by country', async ({ page }) => {
+  await installStack(page);
+  const observed = new Map<string, string>();
+  await page.route(`**/api/v1/businesses/${BIZ_ID}/analytics/summary**`, (route) => {
+    observed.set('summary', route.request().url());
+    return route.fulfill({ json: { ...summary, coverage_from: '2026-07-20' } });
+  });
+  await page.route(`${CONVERSIONS_API}/goals`, (route) => route.fulfill({
+    json: { goals: [goalRow], funnel: null, more_goals: false },
+  }));
+  await page.route(`${CONVERSIONS_API}/conversions**`, (route) => {
+    observed.set('conversions', route.request().url());
+    return route.fulfill({ json: conversionFixture() });
+  });
+  await page.route(`${CONVERSIONS_API}/acquisition**`, (route) => {
+    observed.set('acquisition', route.request().url());
+    return route.fulfill({ json: { coverage_from: summary.to, series: [] } });
+  });
+  await page.route(`${CONVERSIONS_API}/pages-by-country**`, (route) => {
+    observed.set('pages', route.request().url());
+    return route.fulfill({
+      json: {
+        measured: true, coverage_from: summary.to, data_as_of: summary.data_as_of,
+        rows: [{ path: '/pricing', country: 'IN', pageviews: 3, visitors: 2, share: 100 }],
+      },
+    });
+  });
+  await page.goto(`/analytics/${BIZ_ID}/${SITE_ID}`);
+  await page.getByLabel('Entry country code').fill('in');
+  await page.getByLabel('Channel', { exact: true }).selectOption('organic_search');
+  await page.getByLabel('Landing page', { exact: true }).fill('/docs');
+  await page.getByRole('button', { name: 'Apply filters' }).click();
+
+  const check = async () => {
+    for (const report of ['summary', 'conversions', 'acquisition', 'pages']) {
+      await expect.poll(() => {
+        const url = observed.get(report);
+        if (!url) return [];
+        const p = new URL(url).searchParams;
+        return [p.get('country'), p.get('channel'), p.get('landing_path')];
+      }).toEqual(['IN', 'organic_search', '/docs']);
+    }
+    const table = page.getByRole('table', { name: 'Page by country' });
+    await expect(table.getByRole('row', { name: '/pricing IN 3 2 100.0%' })).toBeVisible();
+  };
+  await check();
+  observed.clear();
+  await page.reload();
+  await check();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page).toHaveURL(new RegExp(`/analytics/${BIZ_ID}/${SITE_ID}$`));
+});
+
+test('configures an ordered same-day funnel and shows step-to-step rate', async ({ page }) => {
+  await installStack(page);
+  let funnel: { id: string; first_goal_id: string; second_goal_id: string; enabled_at: string } | null = null;
+  await page.route(`${CONVERSIONS_API}/goals`, (route) => route.fulfill({
+    json: {
+      goals: [goalRow, { ...goalRow, id: INSTALL_GOAL_ID, name: 'First install', matcher: 'first_agent_install' }],
+      funnel, more_goals: false,
+    },
+  }));
+  await page.route(`${CONVERSIONS_API}/funnel`, (route) => {
+    expect(route.request().postDataJSON()).toEqual({ first_goal_id: GOAL_ID, second_goal_id: INSTALL_GOAL_ID });
+    funnel = { id: SITE_ID, first_goal_id: GOAL_ID, second_goal_id: INSTALL_GOAL_ID, enabled_at: goalRow.enabled_at };
+    return route.fulfill({ status: 204 });
+  });
+  await page.route(`${CONVERSIONS_API}/conversions**`, (route) => {
+    const ordered = new URL(route.request().url()).searchParams.get('funnel') === 'true';
+    return route.fulfill({ json: conversionFixture(ordered) });
+  });
+  await page.goto(`/analytics/${BIZ_ID}/${SITE_ID}`);
+  const region = page.getByRole('region', { name: 'Conversions' });
+  await region.getByText('Manage goals and funnel').click();
+  await region.getByLabel('First goal').selectOption(GOAL_ID);
+  await region.getByLabel('Second goal').selectOption(INSTALL_GOAL_ID);
+  await region.getByRole('button', { name: 'Save funnel' }).click();
+  await expect(region.getByTestId('conversion-funnel')).toContainText('1 then reached First install (50.0% of the first step)');
+  await expect(region.getByTestId('conversion-totals')).toContainText('1 of 4');
 });
