@@ -67,7 +67,7 @@ func TestAccountingSummary_Integration(t *testing.T) {
 	agentA := seedAccountingAgent(ctx, t, tdb, seed, "Agent A", 10_000)
 	agentB := seedAccountingAgent(ctx, t, tdb, seed, "Agent B", 0)
 
-	now := time.Now().UTC()
+	now := time.Date(2026, time.July, 1, 4, 0, 0, 0, time.UTC)
 
 	// Two runs for Agent A in this month.
 	seedAccountingRun(ctx, t, tdb, seed, agentA, 100, 200, 120, now.Add(-1*time.Hour))
@@ -148,7 +148,7 @@ func TestListAgentRuns_Pagination(t *testing.T) {
 
 	seed := seedRunTenant(ctx, t, tdb)
 	ag := seedAccountingAgent(ctx, t, tdb, seed, "Agent A", 0)
-	now := time.Now().UTC()
+	now := time.Date(2026, time.July, 1, 4, 0, 0, 0, time.UTC)
 	// Seed runs 1h, 2h, 3h in the past so all three fall strictly within the
 	// [monthStart, now+1min) window (the SQL uses created_at < ToTs).
 	for i := 1; i <= 3; i++ {
