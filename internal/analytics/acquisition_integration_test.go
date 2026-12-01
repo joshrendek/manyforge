@@ -460,3 +460,25 @@ func TestAcquisitionMigrationRollsBackWithExistingEvents(t *testing.T) {
 		t.Fatalf("coverage after re-upgrade: %d %+v", code, report)
 	}
 }
+
+func TestSearchConsoleOriginIsCapturedWithoutChangingVisitorHash(t *testing.T) {
+	ctx, e := newEnv(t)
+	if _, err := e.tdb.Super.Exec(ctx, `UPDATE telemetry_client
+		SET allowed_origins=ARRAY['https://garden.example','https://app.garden.example'] WHERE id=$1`, e.site); err != nil {
+		t.Fatal(err)
+	}
+	for _, origin := range []string{"https://garden.example", "https://app.garden.example"} {
+		if got := e.collectWithOrigins(t, e.key, "/origin-check", "www.google.com", humanUA, "203.0.113.77", []string{origin}); got != 204 {
+			t.Fatalf("collector returned %d", got)
+		}
+	}
+	var origins, hashes, days int
+	if err := e.tdb.Super.QueryRow(ctx, `SELECT count(DISTINCT browser_origin),count(DISTINCT visitor_hash),
+		count(DISTINCT (occurred_at AT TIME ZONE 'UTC')::date) FROM analytics_event
+		WHERE client_id=$1 AND path='/origin-check'`, e.site).Scan(&origins, &hashes, &days); err != nil {
+		t.Fatal(err)
+	}
+	if origins != 2 || hashes != days {
+		t.Fatalf("origins %d, visitor hashes %d, UTC days %d", origins, hashes, days)
+	}
+}

@@ -2861,6 +2861,382 @@
         ],
         "type": "object"
       },
+      "AnalyticsSearchConsoleAuthorization": {
+        "properties": {
+          "authorization_url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorization_url"
+        ],
+        "type": "object"
+      },
+      "AnalyticsSearchConsoleBrandCount": {
+        "properties": {
+          "brand": {
+            "enum": [
+              "brand",
+              "non_brand",
+              "unclassified"
+            ],
+            "type": "string"
+          },
+          "clicks": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "impressions": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "brand",
+          "clicks",
+          "impressions"
+        ],
+        "type": "object"
+      },
+      "AnalyticsSearchConsoleComplete": {
+        "properties": {
+          "code": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "state": {
+            "maxLength": 43,
+            "minLength": 43,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "state"
+        ],
+        "type": "object"
+      },
+      "AnalyticsSearchConsoleCountry": {
+        "properties": {
+          "clicks": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "conversions": {
+            "format": "int64",
+            "nullable": true,
+            "type": "integer"
+          },
+          "country": {
+            "type": "string"
+          },
+          "impressions": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "position": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "visits": {
+            "format": "int64",
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "country",
+          "clicks",
+          "impressions",
+          "position",
+          "visits",
+          "conversions"
+        ],
+        "type": "object"
+      },
+      "AnalyticsSearchConsoleCoverage": {
+        "properties": {
+          "capped_days": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "conversion_days": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "first": {
+            "format": "date",
+            "type": "string"
+          },
+          "imported_days": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "last": {
+            "format": "date",
+            "type": "string"
+          },
+          "traffic_days": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "unmapped_visits": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "first",
+          "last",
+          "imported_days",
+          "traffic_days",
+          "conversion_days",
+          "capped_days",
+          "unmapped_visits"
+        ],
+        "type": "object"
+      },
+      "AnalyticsSearchConsoleOpportunity": {
+        "properties": {
+          "brand": {
+            "enum": [
+              "brand",
+              "non_brand",
+              "unclassified"
+            ],
+            "type": "string"
+          },
+          "clicks": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "impressions": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "position": {
+            "format": "double",
+            "type": "number"
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query",
+          "brand",
+          "clicks",
+          "impressions",
+          "position"
+        ],
+        "type": "object"
+      },
+      "AnalyticsSearchConsolePage": {
+        "properties": {
+          "clicks": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "conversions": {
+            "format": "int64",
+            "nullable": true,
+            "type": "integer"
+          },
+          "country": {
+            "type": "string"
+          },
+          "impressions": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "position": {
+            "format": "double",
+            "nullable": true,
+            "type": "number"
+          },
+          "visits": {
+            "format": "int64",
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "country",
+          "clicks",
+          "impressions",
+          "position",
+          "visits",
+          "conversions",
+          "origin",
+          "path"
+        ],
+        "type": "object"
+      },
+      "AnalyticsSearchConsoleProperties": {
+        "properties": {
+          "properties": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsSearchConsoleProperty"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "properties"
+        ],
+        "type": "object"
+      },
+      "AnalyticsSearchConsoleProperty": {
+        "properties": {
+          "property": {
+            "maxLength": 1024,
+            "type": "string"
+          }
+        },
+        "required": [
+          "property"
+        ],
+        "type": "object"
+      },
+      "AnalyticsSearchConsoleReport": {
+        "properties": {
+          "brand_terms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsSearchConsoleCountry"
+            },
+            "type": "array"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/AnalyticsSearchConsoleCoverage"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "finalized_through": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "last_synced_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "min_impressions": {
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "opportunities": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsSearchConsoleOpportunity"
+            },
+            "type": "array"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsSearchConsolePage"
+            },
+            "type": "array"
+          },
+          "property": {
+            "nullable": true,
+            "type": "string"
+          },
+          "query_brands": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsSearchConsoleBrandCount"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "disconnected",
+              "active",
+              "retry",
+              "reauthorize"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "property",
+          "status",
+          "brand_terms",
+          "min_impressions",
+          "last_synced_at",
+          "finalized_through",
+          "coverage",
+          "pages",
+          "countries",
+          "query_brands",
+          "opportunities"
+        ],
+        "type": "object"
+      },
+      "AnalyticsSearchConsoleSettings": {
+        "properties": {
+          "brand_terms": {
+            "items": {
+              "maxLength": 80,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "min_impressions": {
+            "maximum": 1000000,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "brand_terms",
+          "min_impressions"
+        ],
+        "type": "object"
+      },
+      "AnalyticsSearchConsoleSite": {
+        "properties": {
+          "business_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "site_id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "business_id",
+          "site_id"
+        ],
+        "type": "object"
+      },
       "AnalyticsSiteHealth": {
         "properties": {
           "activity_data_as_of": {
@@ -13630,6 +14006,114 @@
         "x-manyforge-resource": "analytics"
       }
     },
+    "/api/v1/analytics/search-console/complete": {
+      "post": {
+        "description": "Exchanges the one-time Google code using the initiating principal's state and site-scoped write permission.",
+        "operationId": "completeAnalyticsSearchConsoleAuthorization",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticsSearchConsoleComplete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsSearchConsoleSite"
+                }
+              }
+            },
+            "description": "Complete authorization for the signed-in principal"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Site, definition or authorization unavailable to this caller"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Google authorization must be renewed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Google was temporarily unavailable"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Connector unavailable"
+          },
+          "default": {
+            "description": "Unexpected HTTP response"
+          }
+        },
+        "summary": "Complete authorization for the signed-in principal",
+        "tags": [
+          "AnalyticsSearchConsoleAuthorization"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-method": "complete",
+        "x-manyforge-resource": "analyticsSearchConsoleAuthorization"
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "AuthLogin",
@@ -16708,6 +17192,663 @@
         "x-manyforge-business-param": "id",
         "x-manyforge-method": "replace",
         "x-manyforge-resource": "analytics.propertyRules"
+      }
+    },
+    "/api/v1/businesses/{id}/analytics/sites/{clientID}/search-console": {
+      "delete": {
+        "description": "Requires telemetry.write. Removes this site's credentials, pending consent and imports.",
+        "operationId": "disconnectAnalyticsSearchConsole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clientID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Disconnect Search Console and delete its imported data"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Site, definition or authorization unavailable to this caller"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "default": {
+            "description": "Unexpected HTTP response"
+          }
+        },
+        "summary": "Disconnect Search Console and delete its imported data",
+        "tags": [
+          "AnalyticsSearchConsole"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "disconnect",
+        "x-manyforge-resource": "analyticsSearchConsole"
+      },
+      "get": {
+        "description": "Requires telemetry.read. Dates follow Pacific time. ManyForge attributes visits and goals within each UTC visitor-day. Google clicks and browser visits are matched by page and country in aggregate.",
+        "operationId": "getAnalyticsSearchConsole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clientID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "schema": {
+              "default": 30,
+              "maximum": 90,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "ISO alpha-2 country code or unknown",
+            "in": "query",
+            "name": "country",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "landing_path",
+            "schema": {
+              "maxLength": 512,
+              "type": "string"
+            }
+          },
+          {
+            "description": "A goal or funnel owned by the site",
+            "in": "query",
+            "name": "goal_id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filter the query opportunities report",
+            "in": "query",
+            "name": "brand",
+            "schema": {
+              "enum": [
+                "all",
+                "brand",
+                "non_brand"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsSearchConsoleReport"
+                }
+              }
+            },
+            "description": "Report Google search performance"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Site, definition or authorization unavailable to this caller"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "default": {
+            "description": "Unexpected HTTP response"
+          }
+        },
+        "summary": "Report Google search performance",
+        "tags": [
+          "AnalyticsSearchConsole"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "get",
+        "x-manyforge-resource": "analyticsSearchConsole"
+      },
+      "patch": {
+        "description": "Requires telemetry.write. Brand terms match case-normalized substrings in Google's visible query rows.",
+        "operationId": "editAnalyticsSearchConsole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clientID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticsSearchConsoleSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Update brand terms and impression threshold"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Site, definition or authorization unavailable to this caller"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "default": {
+            "description": "Unexpected HTTP response"
+          }
+        },
+        "summary": "Update brand terms and impression threshold",
+        "tags": [
+          "AnalyticsSearchConsole"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "edit",
+        "x-manyforge-resource": "analyticsSearchConsole"
+      }
+    },
+    "/api/v1/businesses/{id}/analytics/sites/{clientID}/search-console/authorize": {
+      "post": {
+        "description": "Requires telemetry.write. The returned URL begins a read-only, single-use consent flow for the caller and site.",
+        "operationId": "authorizeAnalyticsSearchConsole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clientID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsSearchConsoleAuthorization"
+                }
+              }
+            },
+            "description": "Start delegated Google authorization"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Site, definition or authorization unavailable to this caller"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Google authorization must be renewed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Google was temporarily unavailable"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Connector unavailable"
+          },
+          "default": {
+            "description": "Unexpected HTTP response"
+          }
+        },
+        "summary": "Start delegated Google authorization",
+        "tags": [
+          "AnalyticsSearchConsole"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "authorize",
+        "x-manyforge-resource": "analyticsSearchConsole"
+      }
+    },
+    "/api/v1/businesses/{id}/analytics/sites/{clientID}/search-console/properties": {
+      "get": {
+        "description": "Requires telemetry.write and a recent Google authorization completed by the caller.",
+        "operationId": "listAnalyticsSearchConsoleProperties",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clientID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsSearchConsoleProperties"
+                }
+              }
+            },
+            "description": "List readable Google properties"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Site, definition or authorization unavailable to this caller"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Google authorization must be renewed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Google was temporarily unavailable"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Connector unavailable"
+          },
+          "default": {
+            "description": "Unexpected HTTP response"
+          }
+        },
+        "summary": "List readable Google properties",
+        "tags": [
+          "AnalyticsSearchConsole"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "listProperties",
+        "x-manyforge-resource": "analyticsSearchConsole"
+      }
+    },
+    "/api/v1/businesses/{id}/analytics/sites/{clientID}/search-console/property": {
+      "put": {
+        "description": "Requires telemetry.write. A new property replaces that site's previous import.",
+        "operationId": "connectAnalyticsSearchConsoleProperty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "clientID",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticsSearchConsoleProperty"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Connect a Google property"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Site, definition or authorization unavailable to this caller"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Google authorization must be renewed"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Google was temporarily unavailable"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDataError"
+                }
+              }
+            },
+            "description": "Connector unavailable"
+          },
+          "default": {
+            "description": "Unexpected HTTP response"
+          }
+        },
+        "summary": "Connect a Google property",
+        "tags": [
+          "AnalyticsSearchConsole"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "connect",
+        "x-manyforge-resource": "analyticsSearchConsole"
       }
     },
     "/api/v1/businesses/{id}/analytics/sites/{clientID}/signing-secret": {
@@ -34981,6 +36122,12 @@
     },
     {
       "name": "AnalyticsPropertyRules"
+    },
+    {
+      "name": "AnalyticsSearchConsole"
+    },
+    {
+      "name": "AnalyticsSearchConsoleAuthorization"
     },
     {
       "name": "Approvals"

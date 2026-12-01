@@ -89,8 +89,9 @@ def validate_contract(document: dict) -> None:
     for reference in references(document):
         resolve(document, reference)
     identities, ids, public_names = set(), set(), set()
+    root_routes = {"/a/e", "/a.js", "/analytics/search-console/oauth"}
     for path, method, operation, path_item in operations(document):
-        if not (path.startswith("/api/v1/") or path in {"/a/e", "/a.js"} or path.startswith("/m/")):
+        if not (path.startswith("/api/v1/") or path in root_routes or path.startswith("/m/")):
             raise ContractError(f"operation is outside the application-route seam: {method} {path}")
         if "servers" in operation or "servers" in path_item:
             raise ContractError(f"operation-specific servers are forbidden: {method} {path}")

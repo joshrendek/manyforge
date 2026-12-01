@@ -1,0 +1,28 @@
+{{- if and .Values.ingress.enabled .Values.searchConsole.enabled }}
+{{- $base := urlParse (required "manyforge: publicBaseURL is required for Search Console" .Values.publicBaseURL) }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "manyforge.fullname" . }}-search-console-oauth
+  labels:
+    {{- include "manyforge.labels" . | nindent 4 }}
+  annotations:
+    # The provider lands here with an authorization code in the query string.
+    nginx.ingress.kubernetes.io/enable-access-log: "false"
+    {{- if or .Values.analytics.trustCloudflareCountryHeader .Values.analytics.cloudflareSourceRanges }}
+    nginx.ingress.kubernetes.io/whitelist-source-range: {{ required "manyforge: analytics.cloudflareSourceRanges is required when trusting CF-IPCountry" .Values.analytics.cloudflareSourceRanges | quote }}
+    {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ required "manyforge: publicBaseURL needs a hostname for Search Console" (get $base "hostname") | quote }}
+      http:
+        paths:
+          - path: /analytics/search-console/oauth
+            pathType: Exact
+            backend:
+              service:
+                name: {{ include "manyforge.fullname" . }}
+                port:
+                  number: {{ .Values.service.port }}
+{{- end }}

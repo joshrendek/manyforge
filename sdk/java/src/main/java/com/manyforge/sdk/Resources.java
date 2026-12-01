@@ -25,6 +25,7 @@ public final class Resources {
     private final BusinessAnalyticsFunnel analyticsFunnel;
     private final BusinessAnalyticsGoals analyticsGoals;
     private final BusinessAnalyticsPageCountries analyticsPageCountries;
+    private final BusinessAnalyticsSearchConsole analyticsSearchConsole;
     private final BusinessApprovals approvals;
     private final BusinessAudit audit;
     private final BusinessAutomations automations;
@@ -61,6 +62,7 @@ public final class Resources {
       this.analyticsFunnel = new BusinessAnalyticsFunnel(transport, binding);
       this.analyticsGoals = new BusinessAnalyticsGoals(transport, binding);
       this.analyticsPageCountries = new BusinessAnalyticsPageCountries(transport, binding);
+      this.analyticsSearchConsole = new BusinessAnalyticsSearchConsole(transport, binding);
       this.approvals = new BusinessApprovals(transport, binding);
       this.audit = new BusinessAudit(transport, binding);
       this.automations = new BusinessAutomations(transport, binding);
@@ -96,6 +98,7 @@ public final class Resources {
     public BusinessAnalyticsFunnel analyticsFunnel() { return analyticsFunnel; }
     public BusinessAnalyticsGoals analyticsGoals() { return analyticsGoals; }
     public BusinessAnalyticsPageCountries analyticsPageCountries() { return analyticsPageCountries; }
+    public BusinessAnalyticsSearchConsole analyticsSearchConsole() { return analyticsSearchConsole; }
     public BusinessApprovals approvals() { return approvals; }
     public BusinessAudit audit() { return audit; }
     public BusinessAutomations automations() { return automations; }
@@ -230,6 +233,11 @@ public final class Resources {
   }
   public static class BusinessAnalyticsPageCountries extends BusinessAnalyticsPageCountriesResource {
     public BusinessAnalyticsPageCountries(Transport transport, String binding) {
+      super(transport, binding);
+    }
+  }
+  public static class BusinessAnalyticsSearchConsole extends BusinessAnalyticsSearchConsoleResource {
+    public BusinessAnalyticsSearchConsole(Transport transport, String binding) {
       super(transport, binding);
     }
   }
@@ -750,6 +758,7 @@ public final class Resources {
     protected final String binding;
     private final RootAccount account;
     private final RootAnalytics analytics;
+    private final RootAnalyticsSearchConsoleAuthorization analyticsSearchConsoleAuthorization;
     private final RootAuth auth;
     private final RootBusinesses businesses;
     private final RootGithubApp githubApp;
@@ -760,6 +769,7 @@ public final class Resources {
       this.transport = Objects.requireNonNull(transport); this.binding = binding;
       this.account = new RootAccount(transport, binding);
       this.analytics = new RootAnalytics(transport, binding);
+      this.analyticsSearchConsoleAuthorization = new RootAnalyticsSearchConsoleAuthorization(transport, binding);
       this.auth = new RootAuth(transport, binding);
       this.businesses = new RootBusinesses(transport, binding);
       this.githubApp = new RootGithubApp(transport, binding);
@@ -769,6 +779,7 @@ public final class Resources {
     }
     public RootAccount account() { return account; }
     public RootAnalytics analytics() { return analytics; }
+    public RootAnalyticsSearchConsoleAuthorization analyticsSearchConsoleAuthorization() { return analyticsSearchConsoleAuthorization; }
     public RootAuth auth() { return auth; }
     public RootBusinesses businesses() { return businesses; }
     public RootGithubApp githubApp() { return githubApp; }
@@ -783,6 +794,11 @@ public final class Resources {
   }
   public static class RootAnalytics extends RootAnalyticsResource {
     public RootAnalytics(Transport transport, String binding) {
+      super(transport, binding);
+    }
+  }
+  public static class RootAnalyticsSearchConsoleAuthorization extends RootAnalyticsSearchConsoleAuthorizationResource {
+    public RootAnalyticsSearchConsoleAuthorization(Transport transport, String binding) {
       super(transport, binding);
     }
   }

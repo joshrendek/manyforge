@@ -77,6 +77,18 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.secrets.masterKeys.secretName }}
                   key: {{ .Values.secrets.masterKeys.connectorKey }}
+            {{- if .Values.searchConsole.enabled }}
+            - name: MANYFORGE_SEARCH_CONSOLE_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.searchConsole.secretName }}
+                  key: {{ .Values.secrets.searchConsole.clientIDKey }}
+            - name: MANYFORGE_SEARCH_CONSOLE_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.searchConsole.secretName }}
+                  key: {{ .Values.secrets.searchConsole.clientSecretKey }}
+            {{- end }}
             - name: MANYFORGE_DKIM_MASTER_KEY
               valueFrom:
                 secretKeyRef:

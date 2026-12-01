@@ -346,6 +346,20 @@ query coverage. [Authorization](https://developers.google.com/webmaster-tools/v1
   pairing. If a later slice modifies `a.js`, verify the public edge response against the
   built snippet before reporting that slice live.
 
+## Search Console implementation decisions
+
+The owner approved delegated read-only Google OAuth. Store a separately sealed grant per
+analytics site, bind consent to the initiating principal, and require property selection after
+consent. Imports use finalized Pacific dates and replace one day atomically. The site may be
+disconnected independently. A tenant transfer invalidates the grant.
+
+For aggregate page matching across several hostnames, migration 161 records the accepted domain
+origin on browser events. This keeps the existing visitor hash and collector contract. The
+standalone hostname breakdown remains item 7. Visits and eligible same-day goals are projected
+from complete UTC visitor-days into Pacific landing days as those Google dates are imported.
+Days predating origin coverage show Google metrics and are unavailable for traffic comparison.
+See the [Search Console runbook](../../docs/runbooks/analytics-search-console.md).
+
 ## Owner review
 
 1. Approve wider rollups with the storage and worker cost above, or choose bounded raw-event

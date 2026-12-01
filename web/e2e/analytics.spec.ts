@@ -812,3 +812,111 @@ test('configures an ordered same-day funnel and shows step-to-step rate', async 
   await expect(region.getByTestId('conversion-funnel')).toContainText('1 then reached First install (50.0% of the first step)');
   await expect(region.getByTestId('conversion-totals')).toContainText('1 of 4');
 });
+
+const SEARCH_CONSOLE_API = `${CONVERSIONS_API}/search-console`;
+
+function searchConsoleFixture(connected: boolean) {
+  const country = { country: 'US', impressions: 9_200, clicks: 36, position: 3.5, visits: 31, conversions: 3 };
+  return {
+    enabled: true,
+    property: connected ? 'sc-domain:garden.gg' : null,
+    status: connected ? 'active' : 'disconnected',
+    brand_terms: connected ? ['garden'] : [],
+    min_impressions: 100,
+    last_synced_at: connected ? '2026-07-25T23:59:30Z' : null,
+    finalized_through: connected ? '2026-07-22' : null,
+    coverage: { first: '2026-06-23', last: '2026-07-22', imported_days: connected ? 30 : 0,
+      traffic_days: 8, conversion_days: 5, capped_days: 0, unmapped_visits: 1 },
+    pages: connected ? [{ ...country, origin: 'https://garden.gg', path: '/pricing' }] : [],
+    countries: connected ? [country, { ...country, country: 'IN', impressions: 3_000, clicks: 45 }] : [],
+    query_brands: connected ? [
+      { brand: 'brand', impressions: 9_000, clicks: 34 },
+      { brand: 'non_brand', impressions: 200, clicks: 2 },
+    ] : [],
+    opportunities: connected
+      ? [{ query: 'patch management', brand: 'non_brand', impressions: 200, clicks: 2, position: 10.75 }]
+      : [],
+  };
+}
+
+test('connects a Search Console property through the authenticated callback and can disconnect it', async ({ page }) => {
+  await installStack(page);
+  let connected = false;
+  const state = 'state-fixture';
+  await page.route(`${SEARCH_CONSOLE_API}**`, (route) => {
+    if (route.request().method() === 'DELETE') {
+      connected = false;
+      return route.fulfill({ status: 204 });
+    }
+    return route.fulfill({ json: searchConsoleFixture(connected) });
+  });
+  await page.route(`${SEARCH_CONSOLE_API}/authorize`, (route) => route.fulfill({
+    json: { authorization_url: new URL(
+      `/analytics/search-console/callback#state=${state}&code=fixture-code`, page.url(),
+    ).href },
+  }));
+  await page.route('**/api/v1/analytics/search-console/complete', (route) => {
+    expect(route.request().postDataJSON()).toEqual({ state, code: 'fixture-code' });
+    return route.fulfill({ json: { business_id: BIZ_ID, site_id: SITE_ID } });
+  });
+  await page.route(`${SEARCH_CONSOLE_API}/properties`, (route) => route.fulfill({
+    json: { properties: [{ property: 'sc-domain:garden.gg' }] },
+  }));
+  await page.route(`${SEARCH_CONSOLE_API}/property`, (route) => {
+    expect(route.request().postDataJSON()).toEqual({ property: 'sc-domain:garden.gg' });
+    connected = true;
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto(`/analytics/${BIZ_ID}/${SITE_ID}`);
+  await page.getByText('Google Search Console', { exact: true }).click();
+  await page.getByRole('button', { name: 'Connect Google', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/analytics/${BIZ_ID}/${SITE_ID}\\?search_console=select$`));
+  await page.getByLabel('Google property').selectOption('sc-domain:garden.gg');
+  await page.getByRole('button', { name: 'Connect property' }).click();
+  await expect(page.getByRole('table', { name: 'Search performance by country' })).toBeVisible();
+  await page.getByRole('button', { name: 'Disconnect', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm disconnect' }).click();
+  await expect(page.getByRole('button', { name: 'Connect Google', exact: true })).toBeVisible();
+});
+
+test('shows Search Console page and country funnels, brand split and query opportunities', async ({ page }) => {
+  await installStack(page);
+  let captured = new URLSearchParams();
+  await page.route(`${CONVERSIONS_API}/goals`, (route) => route.fulfill({
+    json: { goals: [goalRow], funnel: null, more_goals: false },
+  }));
+  await page.route(`${SEARCH_CONSOLE_API}**`, (route) => {
+    if (route.request().method() === 'PATCH') {
+      expect(route.request().postDataJSON()).toEqual({ brand_terms: ['garden', 'garden gg'], min_impressions: 150 });
+      return route.fulfill({ status: 204 });
+    }
+    captured = new URL(route.request().url()).searchParams;
+    const result = searchConsoleFixture(true);
+    const country = captured.get('country');
+    if (country) result.countries = result.countries.filter((row) => row.country === country);
+    return route.fulfill({ json: result });
+  });
+  await page.goto(`/analytics/${BIZ_ID}/${SITE_ID}?channel=organic_search&landing_path=%2Fpricing`);
+  await page.getByText('Google Search Console', { exact: true }).click();
+  const country = page.getByRole('table', { name: 'Search performance by country' });
+  const pages = page.getByRole('table', { name: 'Search performance by landing page and country' });
+  const brand = page.getByRole('table', { name: 'Brand and non-brand queries' });
+  const opportunities = page.getByRole('table', { name: 'Queries at positions 4–20' });
+  await expect(country.getByRole('row', { name: 'IN 3,000 45 31 3' })).toBeVisible();
+  await expect(pages.getByRole('row', { name: 'https://garden.gg/pricing US 9,200 36 31 3 3.5' })).toBeVisible();
+  await expect(brand.getByRole('row', { name: 'Non-brand 200 2' })).toBeVisible();
+  await expect(opportunities.getByRole('row', { name: 'patch management Non-brand 200 2 10.75' })).toBeVisible();
+  await page.getByLabel('Entry country code').fill('US');
+  await page.getByRole('button', { name: 'Apply filters' }).click();
+  await expect(country.getByRole('row', { name: 'IN 3,000 45 31 3' })).toHaveCount(0);
+  await page.getByLabel('Conversion goal').selectOption(GOAL_ID);
+  await page.getByLabel('Query opportunities').selectOption('non_brand');
+  await expect.poll(() =>
+    ['country', 'landing_path', 'goal_id', 'brand', 'channel'].map((key) => captured.get(key)),
+  ).toEqual(['US', '/pricing', GOAL_ID, 'non_brand', null]);
+  await expect(page.getByText('Google data covers 30 of 30 days.', { exact: false })).toBeVisible();
+  await page.getByLabel('Brand terms, one per line').fill('garden\ngarden gg');
+  await page.getByLabel('Minimum query impressions').fill('150');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByRole('button', { name: 'Save settings' })).toBeDisabled();
+});

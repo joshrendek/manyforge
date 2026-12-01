@@ -348,6 +348,19 @@ func main() {
 	// raw events, so the dashboard does not slow down as volume grows.
 	analyticsSvc := analytics.NewService(database)
 	analyticsH := analytics.NewHandler(analyticsSvc)
+	if cfg.SearchConsoleClientID != "" || cfg.SearchConsoleClientSecret != "" {
+		var sealer *mfcrypto.Sealer
+		if len(cfg.ConnectorMasterKey) > 0 {
+			sealer, _ = mfcrypto.NewSealer(cfg.ConnectorMasterKey)
+		}
+		search, searchErr := analytics.NewSearchConsole(cfg.SearchConsoleClientID, cfg.SearchConsoleClientSecret,
+			cfg.PublicBaseURL, sealer)
+		if searchErr != nil {
+			logger.Warn("search console disabled", "err", searchErr)
+		} else {
+			analyticsH.Search = search
+		}
+	}
 	// Spec 018 Work Board: the management API (work.read / work.write) plus the `mf sync`
 	// endpoint, which authenticates a project-scoped mfw_ token and runs as its issuer. Agents
 	// sync after every mutation, so the per-token budget is generous; it bounds a leaked or
@@ -1140,6 +1153,9 @@ func main() {
 	// transaction-scoped advisory locks, so a concurrent sweep is a no-op rather than a race.
 	go partitionMaint.Run(workerCtx)
 	go (&timeseries.RollupWorker{DB: database, Logger: logger, Metrics: metrics}).Run(workerCtx)
+	if analyticsH.Search != nil {
+		go analyticsH.Search.Run(workerCtx, database, logger)
+	}
 
 	// US4 approvals expire sweep: every 60s, expire stale pending approval_items across
 	// ALL tenants via the SECURITY DEFINER expire_stale_approvals() function (migration
@@ -1442,6 +1458,7 @@ func mountAPIRoutes(mux chi.Router, h apiHandlers) {
 		h.analyticsPublic.SnippetRoutes(mux)
 		h.analyticsPublic.CollectRoutes(mux)
 	}
+	analytics.SearchConsoleCallbackRoutes(mux)
 	if h.mailingPublic != nil {
 		h.mailingPublic.RootRoutes(mux)
 	}
@@ -1677,6 +1694,7 @@ func mountAPIRoutes(mux chi.Router, h apiHandlers) {
 			// is the only form that works when the answer is a set of businesses rather than one.
 			if h.analytics != nil {
 				h.analytics.OverviewRoutes(pr)
+				h.analytics.SearchConsoleCompletionRoutes(pr)
 			}
 			if h.mailing != nil {
 				// Cross-business reporting applies mailing.read in SQL, not a path-id gate.

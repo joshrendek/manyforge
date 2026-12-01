@@ -31,6 +31,10 @@ var tenantMergeTableInventory = map[string]string{
 	"analytics_conversion_daily":        "drain_fence_then_rewrite",
 	"analytics_goal":                    "drain_fence_then_rewrite",
 	"analytics_funnel":                  "drain_fence_then_rewrite",
+	"analytics_search_connection":       "drain_fence_then_rewrite",
+	"analytics_search_day":              "drain_fence_then_rewrite",
+	"analytics_search_oauth":            "drain_fence_then_rewrite",
+	"analytics_search_row":              "drain_fence_then_rewrite",
 	"analytics_segment_daily":           "drain_fence_then_rewrite",
 	"analytics_daily":                   "drain_fence_then_rewrite",
 	"analytics_dimension_daily":         "drain_fence_then_rewrite",
@@ -116,6 +120,8 @@ var tenantMergeTableInventory = map[string]string{
 // identity, rather than only a count, makes a renamed or newly-added
 // tenant-consistent relationship an explicit merge-design decision.
 var tenantMergeTenantFKInventory = map[string]bool{
+	"analytics_search_day.analytics_search_day_connection_fk":                                        true,
+	"analytics_search_row.analytics_search_row_day_fk":                                               true,
 	"portal_domain.portal_domain_business_fk":                                                        true,
 	"support_portal_key.portal_key_business_fk":                                                      true,
 	"support_portal_contact.portal_contact_business_fk":                                              true,

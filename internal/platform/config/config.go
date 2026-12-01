@@ -177,7 +177,9 @@ type Config struct {
 	// PublicBaseURL is the externally reachable instance base for GitHub App
 	// callbacks and public mailing links (MANYFORGE_PUBLIC_BASE_URL). Enabling
 	// public ingest CORS additionally requires it to be an exact valid origin.
-	PublicBaseURL string
+	PublicBaseURL             string
+	SearchConsoleClientID     string
+	SearchConsoleClientSecret string
 	// PublicIngestAllowedOrigins opts public feedback/telemetry into exact-origin CORS.
 	// Empty disables CORS. The normalized PublicBaseURL origin is also allowed.
 	PublicIngestAllowedOrigins []string
@@ -514,6 +516,8 @@ func Load() (Config, error) {
 		}
 	}
 	cfg.PublicBaseURL = strings.TrimSuffix(os.Getenv("MANYFORGE_PUBLIC_BASE_URL"), "/")
+	cfg.SearchConsoleClientID = strings.TrimSpace(os.Getenv("MANYFORGE_SEARCH_CONSOLE_CLIENT_ID"))
+	cfg.SearchConsoleClientSecret = strings.TrimSpace(os.Getenv("MANYFORGE_SEARCH_CONSOLE_CLIENT_SECRET"))
 	if raw := os.Getenv("MANYFORGE_PUBLIC_INGEST_ALLOWED_ORIGINS"); raw != "" {
 		seen := make(map[string]struct{})
 		for _, entry := range strings.Split(raw, ",") {

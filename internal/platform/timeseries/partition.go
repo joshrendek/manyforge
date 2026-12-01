@@ -64,6 +64,9 @@ func (w *MaintenanceWorker) SweepOnce(ctx context.Context) (created, dropped int
 		if _, qerr := tx.Exec(ctx, "SELECT prune_analytics_segments()"); qerr != nil {
 			return fmt.Errorf("prune analytics segments: %w", qerr)
 		}
+		if _, qerr := tx.Exec(ctx, "SELECT analytics_search_prune()"); qerr != nil {
+			return fmt.Errorf("prune analytics search console: %w", qerr)
+		}
 		// Mailing keeps only active consent spans and the closed spans needed for
 		// its seven-day baseline. Reuse this always-on retention sweep.
 		var mailingPurged int64

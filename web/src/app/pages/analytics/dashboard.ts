@@ -11,6 +11,7 @@ import { StatTile, StatTiles } from '../../ui/stat-tiles/stat-tiles';
 import { AcquisitionPanel, channelLabels } from './acquisition';
 import { ConversionsPanel } from './conversions';
 import { PagesByCountryPanel } from './pages-by-country';
+import { SearchConsolePanel } from './search-console';
 
 // Analytics dashboard for one site.
 //
@@ -18,7 +19,7 @@ import { PagesByCountryPanel } from './pages-by-country';
 // series at a time, and a chart library would be a much larger addition to the bundle.
 @Component({
   selector: 'app-analytics-dashboard',
-  imports: [FormsModule, RouterLink, PageHeader, EmptyState, Spinner, StatTiles, AcquisitionPanel, ConversionsPanel, PagesByCountryPanel],
+  imports: [FormsModule, RouterLink, PageHeader, EmptyState, Spinner, StatTiles, AcquisitionPanel, ConversionsPanel, PagesByCountryPanel, SearchConsolePanel],
   template: `
     <div class="mf-card" data-testid="analytics-dashboard-page">
       <mf-page-header title="Analytics" subtitle="Privacy-first, cookieless traffic">
@@ -301,6 +302,7 @@ import { PagesByCountryPanel } from './pages-by-country';
         <mf-pages-by-country [businessId]="businessId()" [siteId]="siteId()" [days]="days()"
           [filters]="filters()" (countrySelected)="selectCountry($event)" />
         <mf-conversions [businessId]="businessId()" [siteId]="siteId()" [days]="days()" [filters]="filters()" />
+        <mf-search-console [businessId]="businessId()" [siteId]="siteId()" [days]="days()" [filters]="filters()" />
       }
 
       <div data-testid="country-status" role="status">
