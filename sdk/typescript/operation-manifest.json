@@ -714,6 +714,14 @@
   {
     "audience": "management",
     "businessParam": "id",
+    "method": "authorize",
+    "operationId": "authorizeAnalyticsSearchConsole",
+    "pagination": null,
+    "resource": "analyticsSearchConsole"
+  },
+  {
+    "audience": "management",
+    "businessParam": "id",
     "method": "cancel",
     "operationId": "cancelMailingCampaign",
     "pagination": null,
@@ -734,6 +742,22 @@
     "operationId": "collectAnalyticsEvent",
     "pagination": null,
     "resource": "analytics"
+  },
+  {
+    "audience": "management",
+    "businessParam": null,
+    "method": "complete",
+    "operationId": "completeAnalyticsSearchConsoleAuthorization",
+    "pagination": null,
+    "resource": "analyticsSearchConsoleAuthorization"
+  },
+  {
+    "audience": "management",
+    "businessParam": "id",
+    "method": "connect",
+    "operationId": "connectAnalyticsSearchConsoleProperty",
+    "pagination": null,
+    "resource": "analyticsSearchConsole"
   },
   {
     "audience": "management",
@@ -1082,6 +1106,14 @@
   {
     "audience": "management",
     "businessParam": "id",
+    "method": "disconnect",
+    "operationId": "disconnectAnalyticsSearchConsole",
+    "pagination": null,
+    "resource": "analyticsSearchConsole"
+  },
+  {
+    "audience": "management",
+    "businessParam": "id",
     "method": "list",
     "operationId": "discoverMCPServerTools",
     "pagination": null,
@@ -1110,6 +1142,14 @@
     "operationId": "editAnalyticsGoal",
     "pagination": null,
     "resource": "analyticsGoals"
+  },
+  {
+    "audience": "management",
+    "businessParam": "id",
+    "method": "edit",
+    "operationId": "editAnalyticsSearchConsole",
+    "pagination": null,
+    "resource": "analyticsSearchConsole"
   },
   {
     "audience": "management",
@@ -1198,6 +1238,14 @@
     "operationId": "getAnalyticsPagesByCountry",
     "pagination": null,
     "resource": "analyticsPageCountries"
+  },
+  {
+    "audience": "management",
+    "businessParam": "id",
+    "method": "get",
+    "operationId": "getAnalyticsSearchConsole",
+    "pagination": null,
+    "resource": "analyticsSearchConsole"
   },
   {
     "audience": "management",
@@ -1499,6 +1547,14 @@
     "operationId": "listAnalyticsPropertyRules",
     "pagination": null,
     "resource": "analytics.propertyRules"
+  },
+  {
+    "audience": "management",
+    "businessParam": "id",
+    "method": "listProperties",
+    "operationId": "listAnalyticsSearchConsoleProperties",
+    "pagination": null,
+    "resource": "analyticsSearchConsole"
   },
   {
     "audience": "management",

@@ -48,13 +48,19 @@ func NewSealer(masterKey []byte) (*Sealer, error) {
 // base64-encoded ref of the form base64(nonce || ciphertext+tag). The result is
 // safe to store in a text column (e.g. email_domain.dkim_private_key_ref).
 func (s *Sealer) Seal(plaintext []byte) (string, error) {
+	return s.SealWithContext(plaintext, nil)
+}
+
+// SealWithContext authenticates a scope alongside the ciphertext. Callers must
+// supply the same purpose and resource identity to open it after storage.
+func (s *Sealer) SealWithContext(plaintext, scope []byte) (string, error) {
 	nonce := make([]byte, s.aead.NonceSize())
 	if _, err := rand.Read(nonce); err != nil {
 		return "", fmt.Errorf("crypto: read nonce: %w", err)
 	}
 	// Seal appends the ciphertext to the nonce, so the returned slice is
 	// nonce || ciphertext+tag in a single allocation-friendly buffer.
-	sealed := s.aead.Seal(nonce, nonce, plaintext, nil)
+	sealed := s.aead.Seal(nonce, nonce, plaintext, scope)
 	return base64.StdEncoding.EncodeToString(sealed), nil
 }
 
@@ -62,6 +68,11 @@ func (s *Sealer) Seal(plaintext []byte) (string, error) {
 // shorter than the nonce, or fails the GCM authentication tag (wrong key or
 // tampered ciphertext). It never panics and never returns partial plaintext.
 func (s *Sealer) Open(ref string) ([]byte, error) {
+	return s.OpenWithContext(ref, nil)
+}
+
+// OpenWithContext rejects a ciphertext sealed for a different scope.
+func (s *Sealer) OpenWithContext(ref string, scope []byte) ([]byte, error) {
 	raw, err := base64.StdEncoding.DecodeString(ref)
 	if err != nil {
 		return nil, fmt.Errorf("crypto: decode ref: %w", err)
@@ -71,7 +82,7 @@ func (s *Sealer) Open(ref string) ([]byte, error) {
 		return nil, errors.New("crypto: ref too short")
 	}
 	nonce, ciphertext := raw[:ns], raw[ns:]
-	plaintext, err := s.aead.Open(nil, nonce, ciphertext, nil)
+	plaintext, err := s.aead.Open(nil, nonce, ciphertext, scope)
 	if err != nil {
 		// Do not wrap with %w / secret bytes: the GCM error is generic and the
 		// inputs are secret. A stable message avoids leaking a tampering oracle.

@@ -253,6 +253,40 @@ export interface PagesByCountryReport {
   rows: { country: string; path: string; pageviews: number; visitors: number; share: number }[];
 }
 
+export type SearchBrand = 'all' | 'brand' | 'non_brand';
+
+export interface SearchConsoleCounts {
+  country: string;
+  clicks: number;
+  impressions: number;
+  position: number | null;
+  visits: number | null;
+  conversions: number | null;
+}
+
+export interface SearchConsoleReport {
+  enabled: boolean;
+  property: string | null;
+  status: 'disconnected' | 'active' | 'retry' | 'reauthorize';
+  brand_terms: string[];
+  min_impressions: number;
+  last_synced_at: string | null;
+  finalized_through: string | null;
+  coverage: {
+    first: string;
+    last: string;
+    imported_days: number;
+    traffic_days: number;
+    conversion_days: number;
+    capped_days: number;
+    unmapped_visits: number;
+  };
+  pages: (SearchConsoleCounts & { origin: string; path: string })[];
+  countries: SearchConsoleCounts[];
+  query_brands: { brand: 'brand' | 'non_brand' | 'unclassified'; clicks: number; impressions: number }[];
+  opportunities: { query: string; brand: 'brand' | 'non_brand' | 'unclassified'; clicks: number; impressions: number; position: number }[];
+}
+
 function reportParams(days: number, filters: AnalyticsFilters): Record<string, string | number> {
   const params: Record<string, string | number> = { days };
   if (filters.country) params['country'] = filters.country;
@@ -316,6 +350,43 @@ export class AnalyticsService {
     if (selection === 'funnel') params['funnel'] = 'true';
     else params['goal_id'] = selection;
     return this.http.get<ConversionReport>(this.siteURL(business, site, 'conversions'), { params });
+  }
+
+  searchConsoleReport(
+    business: string, site: string, days: number, filters: AnalyticsFilters, goal: string, brand: SearchBrand,
+  ) {
+    const params = reportParams(days, { country: filters.country, landing_path: filters.landing_path });
+    if (goal) params['goal_id'] = goal;
+    if (brand !== 'all') params['brand'] = brand;
+    return this.http.get<SearchConsoleReport>(this.siteURL(business, site, 'search-console'), { params });
+  }
+
+  authorizeSearchConsole(business: string, site: string) {
+    return this.http.post<{ authorization_url: string }>(this.siteURL(business, site, 'search-console/authorize'), {});
+  }
+
+  completeSearchConsole(state: string, code: string) {
+    return this.http.post<{ business_id: string; site_id: string }>(
+      '/api/v1/analytics/search-console/complete', { state, code },
+    );
+  }
+
+  searchConsoleProperties(business: string, site: string) {
+    return this.http.get<{ properties: { property: string }[] }>(
+      this.siteURL(business, site, 'search-console/properties'),
+    );
+  }
+
+  selectSearchConsoleProperty(business: string, site: string, property: string) {
+    return this.http.put<void>(this.siteURL(business, site, 'search-console/property'), { property });
+  }
+
+  editSearchConsole(business: string, site: string, brand_terms: string[], min_impressions: number) {
+    return this.http.patch<void>(this.siteURL(business, site, 'search-console'), { brand_terms, min_impressions });
+  }
+
+  disconnectSearchConsole(business: string, site: string) {
+    return this.http.delete<void>(this.siteURL(business, site, 'search-console'));
   }
 
   private siteURL(business: string, site: string, path: string): string {

@@ -151,6 +151,14 @@ jobs:
             echo "extra ingress host rendered without publicBaseURL" >&2
             exit 1
           fi
+          search_callback="$(helm template manyforge charts/manyforge "${common[@]}" \
+            --set ingress.enabled=true --set ingress.host=hub.example.test \
+            --set publicBaseURL=https://hub.example.test --set searchConsole.enabled=true \
+            --show-only templates/search-console-callback-ingress.yaml)"
+          grep -Fq -- 'path: /analytics/search-console/oauth' <<<"$search_callback"
+          grep -Fq -- 'pathType: Exact' <<<"$search_callback"
+          grep -Fq -- 'nginx.ingress.kubernetes.io/enable-access-log: "false"' <<<"$search_callback"
+          grep -Fq -- 'host: "hub.example.test"' <<<"$search_callback"
           default_checksum="$(awk 'index($0, "checksum/config:") { print $2; exit }' <<<"$default_render")"
           enabled_checksum="$(awk 'index($0, "checksum/config:") { print $2; exit }' <<<"$enabled_render")"
           test -n "$default_checksum"

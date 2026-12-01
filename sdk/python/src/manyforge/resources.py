@@ -21,6 +21,7 @@ from manyforge.api.business_analytics_funnel_resource import BusinessAnalyticsFu
 from manyforge.api.business_analytics_goals_resource import BusinessAnalyticsGoalsResource, AsyncBusinessAnalyticsGoalsResource
 from manyforge.api.business_analytics_page_countries_resource import BusinessAnalyticsPageCountriesResource, AsyncBusinessAnalyticsPageCountriesResource
 from manyforge.api.business_analytics_property_rules_resource import BusinessAnalyticsPropertyRulesResource, AsyncBusinessAnalyticsPropertyRulesResource
+from manyforge.api.business_analytics_search_console_resource import BusinessAnalyticsSearchConsoleResource, AsyncBusinessAnalyticsSearchConsoleResource
 from manyforge.api.business_approvals_resource import BusinessApprovalsResource, AsyncBusinessApprovalsResource
 from manyforge.api.business_audit_resource import BusinessAuditResource, AsyncBusinessAuditResource
 from manyforge.api.business_automations_resource import BusinessAutomationsResource, AsyncBusinessAutomationsResource
@@ -83,6 +84,7 @@ from manyforge.api.mailing_server_support_portal_contact_resource import Mailing
 from manyforge.api.mailing_server_support_portal_tickets_resource import MailingServerSupportPortalTicketsResource, AsyncMailingServerSupportPortalTicketsResource
 from manyforge.api.root_account_resource import RootAccountResource, AsyncRootAccountResource
 from manyforge.api.root_analytics_resource import RootAnalyticsResource, AsyncRootAnalyticsResource
+from manyforge.api.root_analytics_search_console_authorization_resource import RootAnalyticsSearchConsoleAuthorizationResource, AsyncRootAnalyticsSearchConsoleAuthorizationResource
 from manyforge.api.root_auth_resource import RootAuthResource, AsyncRootAuthResource
 from manyforge.api.root_businesses_resource import RootBusinessesResource, AsyncRootBusinessesResource
 from manyforge.api.root_github_app_install_url_resource import RootGithubAppInstallUrlResource, AsyncRootGithubAppInstallUrlResource
@@ -435,6 +437,10 @@ class BusinessScope(object):
         return BusinessAnalyticsPageCountriesScope(self._transport, self._bindings)
 
     @property
+    def analytics_search_console(self) -> BusinessAnalyticsSearchConsoleScope:
+        return BusinessAnalyticsSearchConsoleScope(self._transport, self._bindings)
+
+    @property
     def approvals(self) -> BusinessApprovalsScope:
         return BusinessApprovalsScope(self._transport, self._bindings)
 
@@ -597,6 +603,11 @@ class BusinessAnalyticsGoalsScope(BusinessAnalyticsGoalsResource):
         self._bindings = MappingProxyType(dict(bindings or {}))
 
 class BusinessAnalyticsPageCountriesScope(BusinessAnalyticsPageCountriesResource):
+    def __init__(self, transport: SyncTransport, bindings: Mapping[str, str] | None = None) -> None:
+        self._transport = transport
+        self._bindings = MappingProxyType(dict(bindings or {}))
+
+class BusinessAnalyticsSearchConsoleScope(BusinessAnalyticsSearchConsoleResource):
     def __init__(self, transport: SyncTransport, bindings: Mapping[str, str] | None = None) -> None:
         self._transport = transport
         self._bindings = MappingProxyType(dict(bindings or {}))
@@ -921,6 +932,10 @@ class RootScope(object):
         return RootAnalyticsScope(self._transport, self._bindings)
 
     @property
+    def analytics_search_console_authorization(self) -> RootAnalyticsSearchConsoleAuthorizationScope:
+        return RootAnalyticsSearchConsoleAuthorizationScope(self._transport, self._bindings)
+
+    @property
     def auth(self) -> RootAuthScope:
         return RootAuthScope(self._transport, self._bindings)
 
@@ -950,6 +965,11 @@ class RootAccountScope(RootAccountResource):
         self._bindings = MappingProxyType(dict(bindings or {}))
 
 class RootAnalyticsScope(RootAnalyticsResource):
+    def __init__(self, transport: SyncTransport, bindings: Mapping[str, str] | None = None) -> None:
+        self._transport = transport
+        self._bindings = MappingProxyType(dict(bindings or {}))
+
+class RootAnalyticsSearchConsoleAuthorizationScope(RootAnalyticsSearchConsoleAuthorizationResource):
     def __init__(self, transport: SyncTransport, bindings: Mapping[str, str] | None = None) -> None:
         self._transport = transport
         self._bindings = MappingProxyType(dict(bindings or {}))
@@ -1343,6 +1363,10 @@ class AsyncBusinessScope(object):
         return AsyncBusinessAnalyticsPageCountriesScope(self._transport, self._bindings)
 
     @property
+    def analytics_search_console(self) -> AsyncBusinessAnalyticsSearchConsoleScope:
+        return AsyncBusinessAnalyticsSearchConsoleScope(self._transport, self._bindings)
+
+    @property
     def approvals(self) -> AsyncBusinessApprovalsScope:
         return AsyncBusinessApprovalsScope(self._transport, self._bindings)
 
@@ -1505,6 +1529,11 @@ class AsyncBusinessAnalyticsGoalsScope(AsyncBusinessAnalyticsGoalsResource):
         self._bindings = MappingProxyType(dict(bindings or {}))
 
 class AsyncBusinessAnalyticsPageCountriesScope(AsyncBusinessAnalyticsPageCountriesResource):
+    def __init__(self, transport: AsyncTransport, bindings: Mapping[str, str] | None = None) -> None:
+        self._transport = transport
+        self._bindings = MappingProxyType(dict(bindings or {}))
+
+class AsyncBusinessAnalyticsSearchConsoleScope(AsyncBusinessAnalyticsSearchConsoleResource):
     def __init__(self, transport: AsyncTransport, bindings: Mapping[str, str] | None = None) -> None:
         self._transport = transport
         self._bindings = MappingProxyType(dict(bindings or {}))
@@ -1829,6 +1858,10 @@ class AsyncRootScope(object):
         return AsyncRootAnalyticsScope(self._transport, self._bindings)
 
     @property
+    def analytics_search_console_authorization(self) -> AsyncRootAnalyticsSearchConsoleAuthorizationScope:
+        return AsyncRootAnalyticsSearchConsoleAuthorizationScope(self._transport, self._bindings)
+
+    @property
     def auth(self) -> AsyncRootAuthScope:
         return AsyncRootAuthScope(self._transport, self._bindings)
 
@@ -1858,6 +1891,11 @@ class AsyncRootAccountScope(AsyncRootAccountResource):
         self._bindings = MappingProxyType(dict(bindings or {}))
 
 class AsyncRootAnalyticsScope(AsyncRootAnalyticsResource):
+    def __init__(self, transport: AsyncTransport, bindings: Mapping[str, str] | None = None) -> None:
+        self._transport = transport
+        self._bindings = MappingProxyType(dict(bindings or {}))
+
+class AsyncRootAnalyticsSearchConsoleAuthorizationScope(AsyncRootAnalyticsSearchConsoleAuthorizationResource):
     def __init__(self, transport: AsyncTransport, bindings: Mapping[str, str] | None = None) -> None:
         self._transport = transport
         self._bindings = MappingProxyType(dict(bindings or {}))

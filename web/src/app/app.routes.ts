@@ -144,6 +144,11 @@ export const routes: Routes = [
       import('./pages/analytics/sites-list').then((m) => m.AnalyticsSitesListComponent),
   },
   {
+    path: 'analytics/search-console/callback',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/analytics/search-console-callback').then((m) => m.SearchConsoleCallback),
+  },
+  {
     path: 'analytics/:businessId/:siteId',
     canActivate: [authGuard],
     loadComponent: () =>

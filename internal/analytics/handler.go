@@ -21,7 +21,10 @@ import (
 const defaultRangeDays = 30
 
 // Handler serves the authenticated analytics read surface, gated on telemetry.read by the caller.
-type Handler struct{ Svc *Service }
+type Handler struct {
+	Svc    *Service
+	Search *SearchConsole
+}
 
 func NewHandler(svc *Service) *Handler { return &Handler{Svc: svc} }
 
@@ -33,6 +36,7 @@ func (h *Handler) ReadRoutes(r chi.Router) {
 	r.Get("/businesses/{id}/analytics/sites/{clientID}/goals", h.goals)
 	r.Get("/businesses/{id}/analytics/sites/{clientID}/conversions", h.conversions)
 	r.Get("/businesses/{id}/analytics/sites/{clientID}/property-rules", h.listPropertyRules)
+	r.Get(searchSiteRoute, h.searchReport)
 }
 
 // WriteRoutes mounts analytics configuration endpoints under the caller's telemetry.write gate.
@@ -41,6 +45,11 @@ func (h *Handler) WriteRoutes(r chi.Router) {
 	r.Post("/businesses/{id}/analytics/sites/{clientID}/goals", h.createGoal)
 	r.Patch("/businesses/{id}/analytics/sites/{clientID}/goals/{goalID}", h.editGoal)
 	r.Put("/businesses/{id}/analytics/sites/{clientID}/funnel", h.setFunnel)
+	r.Post(searchSiteRoute+"/authorize", h.searchStart)
+	r.Get(searchSiteRoute+"/properties", h.searchProperties)
+	r.Put(searchSiteRoute+"/property", h.searchActivate)
+	r.Patch(searchSiteRoute, h.searchEdit)
+	r.Delete(searchSiteRoute, h.searchDisconnect)
 }
 
 // OverviewRoutes mounts the cross-business overview. It is deliberately NOT mounted with the other

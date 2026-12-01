@@ -83,7 +83,12 @@ function mount(): {
       provideRouter([]),
       {
         provide: ActivatedRoute,
-        useValue: { snapshot: { paramMap: convertToParamMap({ businessId: 'b1', siteId: 's1' }) } },
+        useValue: {
+          snapshot: {
+            paramMap: convertToParamMap({ businessId: 'b1', siteId: 's1' }),
+            queryParamMap: convertToParamMap({}),
+          },
+        },
       },
     ],
   });

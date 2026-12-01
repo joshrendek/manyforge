@@ -197,6 +197,10 @@ mailing:
 # Source ranges and the trusted ingress namespace independently keep origin isolation rendered
 # when runtime trust is later disabled. Clear them only in a separate release after that pod
 # rollout completes; changing all three values at once can expose old pods with the old environment.
+# Enable once the Google web application OAuth client Secret is present.
+searchConsole:
+  enabled: false
+
 analytics:
   trustCloudflareCountryHeader: false
   cloudflareSourceRanges: ""
@@ -250,6 +254,10 @@ sandbox:
 # ever become) a literal credential.
 # ---------------------------------------------------------------------------
 secrets:
+  searchConsole:
+    secretName: manyforge-google-search-console
+    clientIDKey: client-id
+    clientSecretKey: client-secret
   # App-role DSN (non-superuser, non-BYPASSRLS) -> MANYFORGE_DATABASE_URL.
   database:
     secretName: manyforge-database
