@@ -426,10 +426,12 @@ func TestAcquisitionMigrationRollsBackWithExistingEvents(t *testing.T) {
 	e.collectFull(t, "/before", "", "", humanUA, "192.0.2.14")
 	e.rollup(t, ctx)
 	for _, migration := range []string{
+		"0161_analytics_search_console.down.sql",
 		"0160_analytics_goals_drilldowns.down.sql",
 		"0159_analytics_acquisition.down.sql",
 		"0159_analytics_acquisition.up.sql",
 		"0160_analytics_goals_drilldowns.up.sql",
+		"0161_analytics_search_console.up.sql",
 	} {
 		sql, err := migrations.FS.ReadFile(migration)
 		if err != nil {
