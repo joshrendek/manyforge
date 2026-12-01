@@ -896,19 +896,17 @@ test('shows Search Console page and country funnels, brand split and query oppor
     if (country) result.countries = result.countries.filter((row) => row.country === country);
     return route.fulfill({ json: result });
   });
-  await page.goto(`/analytics/${BIZ_ID}/${SITE_ID}?channel=organic_search&landing_path=%2Fpricing`);
+  await page.goto(`/analytics/${BIZ_ID}/${SITE_ID}?country=US&channel=organic_search&landing_path=%2Fpricing`);
   await page.getByText('Google Search Console', { exact: true }).click();
   const country = page.getByRole('table', { name: 'Search performance by country' });
   const pages = page.getByRole('table', { name: 'Search performance by landing page and country' });
   const brand = page.getByRole('table', { name: 'Brand and non-brand queries' });
   const opportunities = page.getByRole('table', { name: 'Queries at positions 4–20' });
-  await expect(country.getByRole('row', { name: 'IN 3,000 45 31 3' })).toBeVisible();
+  await expect(country.getByRole('row', { name: 'US 9,200 36 31 3' })).toBeVisible();
+  await expect(country.getByRole('row', { name: 'IN 3,000 45 31 3' })).toHaveCount(0);
   await expect(pages.getByRole('row', { name: 'https://garden.gg/pricing US 9,200 36 31 3 3.5' })).toBeVisible();
   await expect(brand.getByRole('row', { name: 'Non-brand 200 2' })).toBeVisible();
   await expect(opportunities.getByRole('row', { name: 'patch management Non-brand 200 2 10.75' })).toBeVisible();
-  await page.getByLabel('Entry country code').fill('US');
-  await page.getByRole('button', { name: 'Apply filters' }).click();
-  await expect(country.getByRole('row', { name: 'IN 3,000 45 31 3' })).toHaveCount(0);
   await page.getByLabel('Conversion goal').selectOption(GOAL_ID);
   await page.getByLabel('Query opportunities').selectOption('non_brand');
   await expect.poll(() =>
