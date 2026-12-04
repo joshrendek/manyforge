@@ -1,4 +1,4 @@
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Subject, takeUntil } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component,
@@ -7,9 +7,9 @@ import { Component,
   inject,
   signal,
   viewChild,
-  viewChildren, DestroyRef, effect, untracked } from '@angular/core';
+  viewChildren, DestroyRef, computed, effect, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   AnalyticsPropertyRuleInput,
   AnalyticsService,
@@ -37,13 +37,19 @@ import { BrowserSigningPanel } from './browser-signing';
   imports: [FormsModule, RouterLink, PageHeader, EmptyState, Spinner, StatusPill, BrowserSigningPanel],
   template: `
     <div class="mf-card" data-testid="analytics-sites-page">
-      <mf-page-header [eyebrow]="businessName()" title="Analytics sites" subtitle="Register a site, then paste its embed tag">
-        @if (loading()) {
-          <span class="mf-loading-row" data-testid="sites-loading" actions><mf-spinner /></span>
-        }
+      <mf-page-header [eyebrow]="businessName()" [title]="focusedSiteId() ? 'Analytics site settings' : 'Analytics sites'"
+        [subtitle]="focusedSiteId() ? '' : 'Register a site, then paste its embed tag'">
+        <span actions>
+          @if (loading()) {
+            <span class="mf-loading-row" data-testid="sites-loading"><mf-spinner /></span>
+          }
+          @if (focusedSiteId()) {
+            <a class="mf-btn mf-btn-sm" routerLink="/analytics/sites">All sites in this business</a>
+          }
+        </span>
       </mf-page-header>
 
-      @if (businessId()) {
+      @if (businessId() && !focusedSiteId()) {
         <form class="mf-filters" data-testid="site-new" (ngSubmit)="create()">
           <div class="mf-field" style="flex:1 1 260px">
             <label for="an-new-name">New site name</label>
@@ -89,11 +95,11 @@ import { BrowserSigningPanel } from './browser-signing';
           <span style="flex:2" role="columnheader">Status</span>
           <span style="flex:2" role="columnheader">Actions</span>
         </div>
-        @for (c of sites(); track c.id) {
+        @for (c of visibleSites(); track c.id) {
           <div class="mf-tr" role="row" data-testid="site-row" [attr.data-site-id]="c.id">
             <span style="flex:2" role="cell" data-testid="site-name-cell">
               @if (c.status === 'active') {
-                <a [routerLink]="['/analytics', businessId(), c.id]">{{ c.name }}</a>
+                <a [routerLink]="['/analytics', c.business_id, c.id]">{{ c.name }}</a>
               } @else {
                 {{ c.name }}
               }
@@ -140,7 +146,7 @@ import { BrowserSigningPanel } from './browser-signing';
                 >
                   Copy
                 </button>
-                <mf-browser-signing [businessId]="businessId()" [site]="c" />
+                <mf-browser-signing [businessId]="c.business_id" [site]="c" />
               } @else {
                 <span class="mf-muted">—</span>
               }
@@ -431,10 +437,16 @@ import { BrowserSigningPanel } from './browser-signing';
             </div>
           }
         }
-        @if (!sites().length && businessId() && !loading()) {
-          <mf-empty-state title="No sites yet" data-testid="sites-empty">
-            Add one above, then paste its embed tag into your site's HTML.
-          </mf-empty-state>
+        @if (!visibleSites().length && businessId() && !loading() && !error()) {
+          @if (focusedSiteId()) {
+            <mf-empty-state title="Site unavailable">
+              Open the site's settings from its analytics dashboard.
+            </mf-empty-state>
+          } @else {
+            <mf-empty-state title="No sites yet" data-testid="sites-empty">
+              Add one above, then paste its embed tag into your site's HTML.
+            </mf-empty-state>
+          }
         }
       </div>
 
@@ -584,8 +596,16 @@ import { BrowserSigningPanel } from './browser-signing';
 export class AnalyticsSitesListComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly businessChanged = new Subject<void>();
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly routeParams = toSignal(this.route.paramMap, { requireSync: true });
+  readonly focusedSiteId = computed(() => this.routeParams().get('siteId'));
+  readonly visibleSites = computed(() => {
+    const focus = this.focusedSiteId();
+    return focus ? this.sites().filter((site) => site.id === focus) : this.sites();
+  });
   private readonly followBusiness = effect(() => {
-    const id = this.current.businessId() ?? '';
+    const id = this.routeParams().get('businessId') ?? this.current.businessId() ?? '';
     untracked(() => {
       if (id !== this.businessId()) this.selectBusiness(id);
     });
@@ -630,7 +650,7 @@ export class AnalyticsSitesListComponent implements OnInit {
       next: (r) => {
         const items = r.items ?? [];
         this.businesses.set(items);
-        const id = this.current.businessId() ?? items[0]?.id;
+        const id = this.routeParams().get('businessId') ?? this.current.businessId() ?? items[0]?.id;
         if (id) {
           this.selectBusiness(id);
         }
@@ -1010,7 +1030,11 @@ export class AnalyticsSitesListComponent implements OnInit {
         this.moveTargetId = '';
         // Switch to and reload the destination. This refreshes both affected lists in one visible
         // transition: the source row disappears and the unchanged site/link appears under target.
-        this.selectBusiness(targetBusinessId);
+        if (this.focusedSiteId()) {
+          void this.router.navigate(['/analytics/sites', targetBusinessId, c.id]);
+        } else {
+          this.selectBusiness(targetBusinessId);
+        }
         this.toast.success('Site moved — its embed tag and analytics history are unchanged');
       },
       error: (e: HttpErrorResponse) => {

@@ -44,6 +44,13 @@ import { SearchConsolePanel } from './search-console';
             <option [value]="90">Last 90 days</option>
           </select>
         </div>
+        @if (summary() && businessId() && siteId()) {
+          <div class="mf-field" style="align-self:flex-end">
+            <a class="mf-btn mf-btn-sm" [routerLink]="['/analytics/sites', businessId(), siteId()]">
+              Manage site
+            </a>
+          </div>
+        }
         <div class="mf-field" style="align-self:flex-end">
           <a class="mf-btn mf-btn-sm" [routerLink]="['/analytics']" data-testid="back-to-sites">
             All sites

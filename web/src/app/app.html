@@ -15,7 +15,6 @@
         <div class="business-switcher mf-field">
           <label for="shell-business">Business</label>
           <select id="shell-business" class="mf-select" data-testid="business-select"
-            [value]="currentBusiness.businessId() ?? ''"
             [disabled]="businessesLoading() || switchingBusiness() || !currentBusiness.businesses().length"
             [attr.aria-busy]="businessesLoading() || switchingBusiness()"
             (change)="switchBusiness($event)">
@@ -23,7 +22,7 @@
               <option value="">{{ businessesLoading() ? 'Lighting the forge…' : 'No businesses' }}</option>
             }
             @for (business of currentBusiness.businesses(); track business.id) {
-              <option [value]="business.id">{{ business.name }}{{ business.status === 'archived' ? ' · archived' : '' }}</option>
+              <option [value]="business.id" [selected]="business.id === currentBusiness.businessId()">{{ business.name }}{{ business.status === 'archived' ? ' · archived' : '' }}</option>
             }
           </select>
           @if (businessesError()) {

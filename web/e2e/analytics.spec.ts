@@ -919,3 +919,69 @@ test('shows Search Console page and country funnels, brand split and query oppor
   await page.getByRole('button', { name: 'Save settings' }).click();
   await expect(page.getByRole('button', { name: 'Save settings' })).toBeDisabled();
 });
+
+test('shows the saved analytics business after the sidebar options load', async ({ page }) => {
+  await installStack(page);
+  await page.addInitScript((id) => localStorage.setItem('mf-current-business', id), BIZ_ID);
+  let releaseBusinesses!: () => void;
+  const businessesReady = new Promise<void>((resolve) => { releaseBusinesses = resolve; });
+  await page.route('**/api/v1/businesses', async (route) => {
+    await businessesReady;
+    return route.fulfill({
+      json: { items: [{ ...destinationBusiness, name: 'Bluescripts' }, { ...business, name: 'SysWard' }] },
+    });
+  });
+  await page.goto('/analytics/sites');
+  await expect(page.getByTestId('site-row')).toHaveCount(1);
+  releaseBusinesses();
+  const picker = page.getByTestId('business-select');
+  await expect(picker).toBeEnabled();
+  await expect(picker).toHaveValue(BIZ_ID);
+  await expect(picker.locator('option:checked')).toHaveText('SysWard');
+});
+
+test('opens forwarding for the exact site from its dashboard', async ({ page }) => {
+  await installStack(page);
+  await page.addInitScript((id) => localStorage.setItem('mf-current-business', id), DEST_BIZ_ID);
+  const duplicate = {
+    ...clients.clients[0],
+    id: '99999999-9999-4999-8999-999999999999',
+    name: 'garden',
+    publishable_key: 'mfk_ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ',
+  };
+  await page.route(`**/api/v1/businesses/${BIZ_ID}/telemetry/clients`, (route) =>
+    route.fulfill({ json: { clients: [duplicate, ...clients.clients] } }),
+  );
+  const signingURL = `**/api/v1/businesses/${BIZ_ID}/analytics/sites/${SITE_ID}/signing-secret`;
+  await page.route(signingURL, (route) =>
+    route.fulfill({
+      json: route.request().method() === 'POST'
+        ? { enabled: true, secret: 'mfs_only_for_this_fixture' }
+        : { enabled: false },
+    }),
+  );
+
+  await page.goto(`/analytics/${BIZ_ID}/${SITE_ID}`);
+  await page.getByRole('link', { name: 'Manage site' }).click();
+  await expect(page).toHaveURL(new RegExp(`/analytics/sites/${BIZ_ID}/${SITE_ID}$`));
+  await page.reload();
+  const picker = page.getByTestId('business-select');
+  await expect(picker).toHaveValue(BIZ_ID);
+
+  const row = page.getByTestId('site-row');
+  await expect(row).toHaveCount(1);
+  await expect(row).toHaveAttribute('data-site-id', SITE_ID);
+  await row.getByRole('button', { name: 'Server forwarding' }).click();
+  await expect(row.getByText(/this site's key ends in/i)).toContainText(KEY.slice(-4));
+  const issued = page.waitForResponse((res) =>
+    res.url().endsWith(`/${SITE_ID}/signing-secret`) && res.request().method() === 'POST',
+  );
+  await row.getByRole('button', { name: 'Enable forwarding' }).click();
+  await issued;
+  await expect(row.getByTestId('browser-signing-secret')).toHaveText('mfs_only_for_this_fixture');
+
+  await picker.selectOption(DEST_BIZ_ID);
+  await expect(page).toHaveURL(/\/analytics\/sites$/);
+  await expect(picker).toHaveValue(DEST_BIZ_ID);
+  await expect(page.getByTestId('browser-signing-secret')).toHaveCount(0);
+});
