@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -124,8 +126,12 @@ func (h *PublicHandler) ingestBrowserLinked(
 	mixed, valid bool,
 ) {
 	ctx := r.Context()
-	if client.kind != KindAnalytics || h.Sealer == nil {
-		h.unauthorized(w)
+	if client.kind != KindAnalytics {
+		h.rejectBrowserLinked(w, r, client.id, "signer_not_found")
+		return
+	}
+	if h.Sealer == nil {
+		h.rejectBrowserLinked(w, r, client.id, "sealer_unavailable")
 		return
 	}
 	var version uuid.UUID
@@ -134,14 +140,22 @@ func (h *PublicHandler) ingestBrowserLinked(
 		return tx.QueryRow(ctx, "SELECT sealed_secret, version FROM telemetry_resolve_browser_signer($1)", key).
 			Scan(&sealed, &version)
 	})
-	if err != nil {
-		h.unauthorized(w)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		h.rejectBrowserLinked(w, r, client.id, "signer_not_found")
+		return
+	case err != nil:
+		h.rejectBrowserLinked(w, r, client.id, "signer_query_error")
 		return
 	}
 	secret, err := h.Sealer.Open(sealed)
-	if err != nil || verifyTelemetrySignature(r.Header.Get("X-Telemetry-Signature"), string(secret),
-		r.Method, r.URL.RequestURI(), body, time.Now()) != nil {
-		h.unauthorized(w)
+	if err != nil {
+		h.rejectBrowserLinked(w, r, client.id, "secret_open_failed")
+		return
+	}
+	if err := verifyTelemetrySignature(r.Header.Get("X-Telemetry-Signature"), string(secret),
+		r.Method, r.URL.RequestURI(), body, time.Now()); err != nil {
+		h.rejectBrowserLinked(w, r, client.id, "signature_mismatch")
 		return
 	}
 
@@ -176,11 +190,23 @@ func (h *PublicHandler) ingestBrowserLinked(
 		return
 	}
 	if accepted < 0 {
-		h.unauthorized(w)
+		h.rejectBrowserLinked(w, r, client.id, "signer_changed")
 		return
 	}
 	h.Metrics.Add(observability.MetricTelemetryIngestAccepted, int64(accepted))
 	httpx.WriteJSON(w, http.StatusAccepted, ingestResponse{Accepted: accepted, Dropped: len(rawEvents) - accepted})
+}
+
+// Keep the public response uniform. Driver errors and request values can contain
+// credentials or browser context, so only record a fixed reason and internal IDs.
+func (h *PublicHandler) rejectBrowserLinked(w http.ResponseWriter, r *http.Request, clientID uuid.UUID, reason string) {
+	logger := h.Logger
+	if logger == nil {
+		logger = slog.Default()
+	}
+	logger.WarnContext(r.Context(), "browser-linked analytics authorization rejected",
+		"reason", reason, "client_id", clientID, "request_id", httpx.RequestIDFromContext(r.Context()))
+	h.unauthorized(w)
 }
 
 type linkedEventBatch struct {

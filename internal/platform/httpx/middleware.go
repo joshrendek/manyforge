@@ -25,6 +25,7 @@ var sensitiveCapabilityPaths = [...]struct {
 	prefix  string
 	pattern string
 }{
+	{prefix: "/api/v1/telemetry/ingest/", pattern: "/api/v1/telemetry/ingest/{key}"},
 	{prefix: "/m/confirm/", pattern: "/m/confirm/{token}"},
 	{prefix: "/m/u/", pattern: "/m/u/{token}"},
 	{prefix: "/m/o/", pattern: "/m/o/{token}"},

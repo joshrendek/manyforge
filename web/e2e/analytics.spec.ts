@@ -642,6 +642,7 @@ test('server forwarding displays a signing secret once and can disable it', asyn
   await page.goto('/analytics/sites');
   const showSigning = page.getByRole('button', { name: 'Server forwarding' });
   await showSigning.click();
+  await expect(page.getByText(/this site's key ends in/i)).toContainText(KEY.slice(-4));
   await page.getByRole('button', { name: 'Enable forwarding' }).click();
   await expect(page.getByTestId('browser-signing-secret')).toHaveText(secret);
   await showSigning.click();

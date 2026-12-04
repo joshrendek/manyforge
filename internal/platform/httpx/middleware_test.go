@@ -135,6 +135,7 @@ func TestSafePathRedactsSensitiveUnmatchedPaths(t *testing.T) {
 		{"unsubscribe", "/m/u/" + sentinel + "/decoded-tail", "/m/u/{token}"},
 		{"open", "/m/o/" + sentinel + "/decoded-tail", "/m/o/{token}"},
 		{"click", "/m/c/" + sentinel + "/decoded-tail", "/m/c/{token}"},
+		{"telemetry ingest", "/api/v1/telemetry/ingest/" + sentinel + "/decoded-tail", "/api/v1/telemetry/ingest/{key}"},
 		{
 			"S2S key and subscriber email",
 			"/api/v1/businesses/business-id/mailing/s2s/" + sentinel +

@@ -14,6 +14,10 @@ import { AnalyticsService, BrowserSigningStatus, TelemetryClient } from '../../c
           Sign backend events with a dedicated secret to match the original browser visit on the
           same UTC day.
         </p>
+        <p class="mf-hint">
+          Match the key in your live snippet. This site's key ends in
+          <code>{{ site().publishable_key.slice(-4) }}</code>.
+        </p>
         <code class="endpoint">/api/v1/telemetry/ingest/{{ site().publishable_key }}</code>
         @if (busy()) { <p role="status">Loading forwarding settings…</p> }
         @if (error()) { <p class="mf-err" role="alert">{{ error() }}</p> }
