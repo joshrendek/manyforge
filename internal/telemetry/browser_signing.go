@@ -3,6 +3,7 @@ package telemetry
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -108,6 +109,8 @@ func (h *Handler) browserSigningChange(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
+	slog.InfoContext(r.Context(), "browser-linked analytics forwarding updated",
+		"client_id", site, "enabled", enable, "request_id", httpx.RequestIDFromContext(r.Context()))
 	w.Header().Set("Cache-Control", "no-store")
 	httpx.WriteJSON(w, http.StatusOK, browserSigningStatus{Enabled: enable, Secret: secret})
 }

@@ -7,8 +7,10 @@ backend action need the same end-user IP and User-Agent.
 
 ## Configure the client
 
-In Analytics Sites, open **Server forwarding** on the site already collecting pageviews. Enable
-forwarding and store the one-time `mfs_` signing secret in the backend secret store. Continue
+In Analytics Sites, open **Server forwarding** on the site already collecting pageviews.
+Match the key shown in its forwarding panel against the key in the live snippet. This matters
+when several sites have similar names or use the same origin. Enable forwarding and store
+the one-time `mfs_` signing secret in the backend secret store. Continue
 using the site's `mfk_` key in the snippet and in the ingest URL. Rotation immediately
 invalidates the previous forwarding secret. Disabling forwarding, revoking the site or moving
 the site to another business invalidates the forwarding secret.
@@ -72,3 +74,21 @@ parameter logging disabled. The application sets the error bind parameter limit 
 sending a sensitive value and refuses collection or forwarding on unsafe connections. Keep raw
 request data out of ingress and application traces. Check the acquisition rollup's freshness
 and failure counters using the [analytics rollup runbook](analytics-rollups.md).
+
+## Diagnose a 401
+
+Use the response's `X-Request-Id` to find the hub log entry
+`browser-linked analytics authorization rejected`. The log includes the resolved client ID
+and a reason. The response stays uniform.
+
+| Reason | What to check |
+| --- | --- |
+| `signer_not_found` | Check that forwarding is enabled on the analytics site whose key the caller uses. |
+| `sealer_unavailable` | Check the hub's feedback master-key configuration. |
+| `signer_query_error` | Check the database connection and the app role's permission to execute the signer resolver. |
+| `secret_open_failed` | Check that the hub uses the sealing key that was active when forwarding was enabled. |
+| `signature_mismatch` | Check the active site's secret, signature timestamp, method, exact request target and transmitted bytes. |
+| `signer_changed` | Check for a rotation, disable, revoke or site move during ingest. |
+
+The hub records successful forwarding updates with the selected client ID and the new enabled
+status. Match that ID against the rejected request when two site names are similar.
