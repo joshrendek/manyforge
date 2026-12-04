@@ -7,7 +7,8 @@ backend action need the same end-user IP and User-Agent.
 
 ## Configure the client
 
-In Analytics Sites, open **Server forwarding** on the site already collecting pageviews.
+Open the dashboard of the site collecting pageviews, then select **Manage site** and
+**Server forwarding**. The settings link opens that specific site within its owning business.
 Match the key shown in its forwarding panel against the key in the live snippet. This matters
 when several sites have similar names or use the same origin. Enable forwarding and store
 the one-time `mfs_` signing secret in the backend secret store. Continue

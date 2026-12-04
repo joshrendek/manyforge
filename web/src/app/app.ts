@@ -179,6 +179,7 @@ export class App {
     while (route.firstChild) route = route.firstChild;
     if (!route.paramMap.has('businessId')) return null;
     const path = route.routeConfig?.path ?? '';
+    if (path.startsWith('analytics/sites/')) return '/analytics/sites';
     if (path.startsWith('crm/')) return '/crm/contacts';
     if (path.startsWith('mailing/')) return '/mailing/' + path.split('/')[2];
     return '/' + path.split('/')[0];
