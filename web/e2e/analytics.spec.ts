@@ -985,3 +985,34 @@ test('opens forwarding for the exact site from its dashboard', async ({ page }) 
   await expect(picker).toHaveValue(DEST_BIZ_ID);
   await expect(page.getByTestId('browser-signing-secret')).toHaveCount(0);
 });
+
+test('shows a legacy site with null origins beside a revoked site', async ({ page }) => {
+  await installStack(page);
+  await page.addInitScript((id) => localStorage.setItem('mf-current-business', id), BIZ_ID);
+  const revoked = {
+    ...clients.clients[0],
+    id: '99999999-9999-4999-8999-999999999999',
+    name: 'garden',
+    status: 'revoked',
+  };
+  const legacy = { ...clients.clients[0], allowed_origins: null };
+  await page.route(`**/api/v1/businesses/${BIZ_ID}/telemetry/clients`, (route) =>
+    route.fulfill({ json: { clients: [revoked, legacy] } }),
+  );
+  await page.route(`**/api/v1/businesses/${BIZ_ID}/analytics/sites/${SITE_ID}/signing-secret`, (route) =>
+    route.fulfill({ json: { enabled: false } }),
+  );
+
+  await page.goto('/analytics/sites');
+  await expect(page.getByTestId('site-row')).toHaveCount(2);
+  const legacyRow = page.locator(`[data-testid="site-row"][data-site-id="${SITE_ID}"]`);
+  await expect(legacyRow.getByTestId('site-origin-unrestricted')).toBeVisible();
+  await legacyRow.getByRole('button', { name: 'Origins' }).click();
+  await expect(page.getByRole('textbox', { name: /Allowed origins for/ })).toHaveValue('');
+
+  await page.goto(`/analytics/sites/${BIZ_ID}/${SITE_ID}`);
+  await expect(page.getByTestId('site-row')).toHaveCount(1);
+  await legacyRow.getByRole('button', { name: 'Server forwarding' }).click();
+  await expect(legacyRow.getByText(/this site's key ends in/i)).toContainText(KEY.slice(-4));
+  await expect(legacyRow.getByRole('button', { name: 'Enable forwarding' })).toBeVisible();
+});

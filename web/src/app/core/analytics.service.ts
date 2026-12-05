@@ -17,8 +17,8 @@ export interface TelemetryClient {
   name: string;
   publishable_key: string;
   // Exact browser origins accepted by web collection. Empty is an explicit legacy-unrestricted
-  // state; Origin reduces accidental pollution but is spoofable and is not authentication.
-  allowed_origins: string[];
+  // state. Older hubs return null for an empty allowlist.
+  allowed_origins: string[] | null;
   status: string;
   // Whether ingest DEMANDS an HMAC for this client. False is the embeddable mode.
   require_signature: boolean;
