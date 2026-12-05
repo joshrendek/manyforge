@@ -103,9 +103,9 @@ import { BrowserSigningPanel } from './browser-signing';
               } @else {
                 {{ c.name }}
               }
-              @if (c.allowed_origins.length) {
+              @if (c.allowed_origins?.join(', '); as origins) {
                 <small class="mf-origin-summary" data-testid="site-allowed-origins">
-                  {{ c.allowed_origins.join(', ') }}
+                  {{ origins }}
                 </small>
               } @else {
                 <small
@@ -691,7 +691,7 @@ export class AnalyticsSitesListComponent implements OnInit {
     if (this.savingOrigins()) return;
     this.cancelProperties();
     this.editingOriginsSiteId.set(c.id);
-    this.originsDraft = c.allowed_origins.join('\n');
+    this.originsDraft = (c.allowed_origins ?? []).join('\n');
   }
 
   parsedOrigins(): string[] {

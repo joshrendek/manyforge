@@ -112,7 +112,7 @@ func toClient(c dbgen.TelemetryClient) Client {
 		Kind:           c.Kind,
 		Name:           c.Name,
 		PublishableKey: c.PublishableKey,
-		AllowedOrigins: append([]string(nil), c.AllowedOrigins...),
+		AllowedOrigins: append([]string{}, c.AllowedOrigins...),
 		Status:         c.Status,
 		CreatedAt:      c.CreatedAt,
 

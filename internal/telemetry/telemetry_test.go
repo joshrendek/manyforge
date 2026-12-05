@@ -4,6 +4,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/manyforge/manyforge/internal/platform/db/dbgen"
 	"github.com/manyforge/manyforge/internal/platform/errs"
 )
 
@@ -310,5 +312,20 @@ func TestClampLimit(t *testing.T) {
 	}
 	if got := clampLimit(10); got != 10 {
 		t.Fatalf("valid limit altered: got %d", got)
+	}
+}
+
+func TestLegacyClientSerializesEmptyAllowedOrigins(t *testing.T) {
+	client := toClient(dbgen.TelemetryClient{Kind: KindAnalytics, AllowedOrigins: []string{}})
+	payload, err := json.Marshal(client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(payload, &fields); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(fields["allowed_origins"]); got != "[]" {
+		t.Fatalf("allowed_origins = %s, want []", got)
 	}
 }
