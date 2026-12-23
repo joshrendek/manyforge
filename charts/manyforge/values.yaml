@@ -118,6 +118,20 @@ environment: production
 # False permits configured providers; Resend/SES do not require an SMTP relay.
 outboundMailDisabled: false
 
+# Optional shared SES domain management, support mail and campaigns.
+# A blank region disables the integration.
+managedSES:
+  region: ""
+  configurationSet: ""
+  feedbackTopic: ""
+  receiptTopic: ""
+  bucket: ""
+  prefix: "receipts/"
+  accountRPS: 10
+  businessRPS: 5
+  # Optional dedicated credentials. Otherwise use the AWS SDK credential chain.
+  secretName: ""
+
 # Select one shared backend for support and account/invitation mail.
 # API modes need only their credentials in secrets.outboundMail, never SMTP.
 # From identity is required for API modes and SMTP account/invitation mail.

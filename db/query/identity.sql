@@ -127,7 +127,7 @@ FOR UPDATE;
 -- SetInboundAddressSendAs sets (or, with a NULL send_as, clears) a custom
 -- address's "send replies as" override (spec 017 addendum). The domain rule is
 -- enforced in this single statement: a non-NULL send_as must be on the domain of
--- the SAME business's verified Resend sending profile from_email. Zero rows ⇒ the
+-- a verified sender for the same business and selected provider. Zero rows ⇒ the
 -- address is unknown/foreign/system or the domain does not qualify; the service
 -- tells the two apart from its prior locked read.
 -- name: SetInboundAddressSendAs :one
@@ -138,11 +138,23 @@ WHERE ia.id = sqlc.arg('id')::uuid
   AND ia.tenant_root_id = sqlc.arg('tenant_root_id')::uuid
   AND ia.kind = 'custom'
   AND (sqlc.narg('send_as')::citext IS NULL OR EXISTS (
-      SELECT 1 FROM mailing_sending_profile p
-      WHERE p.business_id = ia.business_id
-        AND p.tenant_root_id = ia.tenant_root_id
-        AND p.mode = 'resend'
-        AND p.status = 'verified'
-        AND lower(split_part(p.from_email::text, '@', 2)) = lower(split_part(sqlc.narg('send_as')::text, '@', 2))
+      SELECT 1 FROM email_domain ed
+      WHERE ed.id = ia.email_domain_id AND ed.business_id = ia.business_id
+        AND ed.tenant_root_id = ia.tenant_root_id
+        AND (EXISTS (
+            SELECT 1 FROM mailing_sending_profile p
+            WHERE p.business_id = ia.business_id
+              AND p.tenant_root_id = ia.tenant_root_id
+              AND ((ed.support_provider = 'legacy' AND p.mode = 'resend')
+                OR (ed.support_provider = 'ses' AND p.mode = 'ses' AND NOT p.managed_ses))
+              AND p.status = 'verified'
+              AND lower(split_part(p.from_email::text, '@', 2)) = lower(split_part(sqlc.narg('send_as')::text, '@', 2))
+        ) OR (ed.support_provider = 'managed_ses' AND ed.verified_at IS NOT NULL
+          AND ed.ses_ready_at IS NOT NULL AND EXISTS (
+            SELECT 1 FROM email_domain sender
+            WHERE sender.business_id = ia.business_id AND sender.tenant_root_id = ia.tenant_root_id
+              AND sender.verified_at IS NOT NULL AND sender.ses_ready_at IS NOT NULL
+              AND lower(sender.domain::text) = lower(split_part(sqlc.narg('send_as')::text, '@', 2))
+        )))
   ))
 RETURNING ia.*;

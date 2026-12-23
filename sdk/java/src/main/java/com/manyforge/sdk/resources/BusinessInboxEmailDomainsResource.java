@@ -19,6 +19,7 @@ import java.util.concurrent.CompletableFuture;
 import java.io.InputStream;
 import java.time.*;
 import java.math.BigDecimal;
+import com.manyforge.sdk.models.ConfigureSESDomain;
 import com.manyforge.sdk.models.CreateEmailDomain;
 import com.manyforge.sdk.models.EmailDomain;
 import com.manyforge.sdk.models.EmailDomainPage;
@@ -32,6 +33,59 @@ public class BusinessInboxEmailDomainsResource {
     this.transport = Objects.requireNonNull(transport);
     this.binding = binding;
   }
+
+  public static final class BusinessInboxEmailDomainsConfigureSesParams {
+
+    private final UUID did;
+
+    private final ConfigureSESDomain configureSESDomain;
+
+    private BusinessInboxEmailDomainsConfigureSesParams(Builder builder) {
+
+      this.did = builder.did;
+
+      this.configureSESDomain = builder.configureSESDomain;
+
+    }
+    public static Builder builder() { return new Builder(); }
+    public Builder toBuilder() {
+      Builder builder = new Builder();
+
+      builder.did = did;
+
+      builder.configureSESDomain = configureSESDomain;
+
+      return builder;
+    }
+    public static final class Builder {
+
+      private UUID did;
+      public Builder did(UUID value) { this.did = value; return this; }
+
+      private ConfigureSESDomain configureSESDomain;
+      public Builder configureSESDomain(ConfigureSESDomain value) { this.configureSESDomain = value; return this; }
+
+      public BusinessInboxEmailDomainsConfigureSesParams build() { return new BusinessInboxEmailDomainsConfigureSesParams(this); }
+    }
+  }
+  private Request<EmailDomain> configureSesRequest(BusinessInboxEmailDomainsConfigureSesParams params) {
+    Objects.requireNonNull(params, "params");
+    List<Request.Parameter> parameters = new ArrayList<>();
+
+    parameters.add(new Request.Parameter("id", "path", Objects.requireNonNull(binding, "resource binding"), ""));
+
+    Objects.requireNonNull(params.did, "did");
+
+    parameters.add(new Request.Parameter("did", "path", params.did, ""));
+
+    Objects.requireNonNull(params.configureSESDomain, "configureSESDomain");
+
+    return new Request<>("POST", "/api/v1/businesses/{id}/email-domains/{did}/ses", parameters, params.configureSESDomain, "application/json", true, "management", false, null, new TypeReference<EmailDomain>() {});
+  }
+  public EmailDomain configureSes(BusinessInboxEmailDomainsConfigureSesParams params) { return configureSes(params, RequestOptions.DEFAULT); }
+  public EmailDomain configureSes(BusinessInboxEmailDomainsConfigureSesParams params, RequestOptions options) { return transport.send(configureSesRequest(params), options); }
+  public CompletableFuture<EmailDomain> configureSesAsync(BusinessInboxEmailDomainsConfigureSesParams params) { return configureSesAsync(params, RequestOptions.DEFAULT); }
+  public CompletableFuture<EmailDomain> configureSesAsync(BusinessInboxEmailDomainsConfigureSesParams params, RequestOptions options) { return transport.sendAsync(configureSesRequest(params), options); }
 
   public static final class BusinessInboxEmailDomainsCreateParams {
 

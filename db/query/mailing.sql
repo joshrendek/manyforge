@@ -228,9 +228,9 @@ WHERE business_id = $1 AND tenant_root_id = $2;
 INSERT INTO mailing_sending_profile (
     id, business_id, tenant_root_id, mode, from_email, from_name, reply_to,
     postal_address, email_domain_id, secret_ref, ses_region,
-    ses_configuration_set, sns_topic_arn, status, created_at, updated_at
+    ses_configuration_set, sns_topic_arn, managed_ses, status, created_at, updated_at
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
     'unverified', now(), now()
 )
 RETURNING *;
@@ -247,6 +247,7 @@ UPDATE mailing_sending_profile SET
     ses_region = $10,
     ses_configuration_set = $11,
     sns_topic_arn = $12,
+    managed_ses = $13,
     status = 'unverified', last_verified_at = NULL, verify_error = NULL,
     feedback_status = 'pending', feedback_error = NULL, feedback_confirmed_at = NULL,
     resend_provisioning_token = NULL,

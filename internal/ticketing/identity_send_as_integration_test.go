@@ -136,7 +136,7 @@ func TestIdentitySetInboundAddressSendAsRequiresVerifiedProfile(t *testing.T) {
 		t.Fatalf("unverified profile: want ErrValidation, got %v", err)
 	}
 	// The message reaches the settings UI verbatim, so it must stay operator-readable.
-	if want := "send_as must be on the domain of the verified Resend sending profile"; err.Error() != want {
+	if want := "send_as must use a verified domain for this business and support provider"; err.Error() != want {
 		t.Fatalf("validation message = %q, want %q", err.Error(), want)
 	}
 	if n := countSuper(ctx, t, tdb.Super, `SELECT count(*) FROM inbound_address WHERE id=$1 AND send_as IS NOT NULL`, addrID); n != 0 {

@@ -2726,6 +2726,83 @@ paths:
       description: Requires inbox.manage. Polls the ownership TXT and DKIM records. A missing ownership TXT returns
         the current unverified domain with 200. SPF state is returned from persisted state, not actively verified
         by this operation.
+  /api/v1/businesses/{id}/email-domains/{did}/ses:
+    parameters:
+    - $ref: '#/components/parameters/id'
+    - $ref: '#/components/parameters/did'
+    post:
+      tags:
+      - InboxEmailDomains
+      summary: Configure SES for a verified business domain
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigureSESDomain'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailDomain'
+          description: verification result (verified or still pending with current dns state)
+          headers:
+            X-Request-Id:
+              description: Request correlation identifier when available.
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/SupportCRMNotFound'
+        '409':
+          $ref: '#/components/responses/SupportCRMConflict'
+        '401':
+          description: Missing or invalid bearer access token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              description: Request correlation identifier when available.
+              schema:
+                type: string
+        '500':
+          description: Internal error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              description: Request correlation identifier when available.
+              schema:
+                type: string
+        '503':
+          description: Tenant maintenance is in progress; request cannot proceed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              description: Request correlation identifier when available.
+              schema:
+                type: string
+        default:
+          description: Unexpected HTTP error. Intermediaries may return non-JSON bodies; preserve the actual status,
+            headers and bounded raw body.
+          headers:
+            X-Request-Id:
+              description: Request correlation identifier when available.
+              schema:
+                type: string
+      x-manyforge-audience: management
+      x-manyforge-resource: inbox.emailDomains
+      x-manyforge-method: configureSes
+      operationId: InboxEmailDomainsConfigureSes
+      x-manyforge-business-param: id
+      description: Requires inbox.manage. Provisioning requires the current ManyForge DNS ownership record.
   /api/v1/businesses/{id}/contacts:
     parameters:
     - name: id
@@ -8346,6 +8423,96 @@ paths:
       x-manyforge-method: get
       tags:
       - MailingBrandLogo
+  /api/v1/inbound/managed-ses/receipt:
+    post:
+      operationId: receiveManagedSESReceipt
+      security: []
+      description: Requires a signed SNS message from the configured receipt topic.
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              $ref: '#/components/schemas/MailingSNSEnvelope'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailingSNSEnvelope'
+      responses:
+        '200':
+          description: Authenticated event accepted, ignored, or already processed.
+        '401':
+          description: Invalid subscription or signature
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Provider payload exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Shared per-IP ingress rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Empty response; authenticated event could not be persisted/applied. Provider may retry.
+        default:
+          description: Unexpected HTTP or proxy failure; body may be empty or non-JSON. Preserve status, headers,
+            request ID, and bounded raw body.
+      x-manyforge-audience: callback
+      x-manyforge-resource: mailing.webhooks
+      x-manyforge-method: managedSesReceipt
+      tags:
+      - MailingWebhooks
+  /api/v1/inbound/managed-ses/feedback:
+    post:
+      operationId: receiveManagedSESFeedback
+      security: []
+      description: Requires a signed SNS message from the configured feedback topic.
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              $ref: '#/components/schemas/MailingSNSEnvelope'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MailingSNSEnvelope'
+      responses:
+        '200':
+          description: Authenticated event accepted, ignored, or already processed.
+        '401':
+          description: Invalid subscription or signature
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Provider payload exceeds 256 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Shared per-IP ingress rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Empty response; authenticated event could not be persisted/applied. Provider may retry.
+        default:
+          description: Unexpected HTTP or proxy failure; body may be empty or non-JSON. Preserve status, headers,
+            request ID, and bounded raw body.
+      x-manyforge-audience: callback
+      x-manyforge-resource: mailing.webhooks
+      x-manyforge-method: managedSesFeedback
+      tags:
+      - MailingWebhooks
   /api/v1/inbound/mailing/{profileID}/ses:
     parameters:
     - name: profileID
@@ -9132,6 +9299,57 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /api/v1/businesses/{id}/mailing/sending-profile/managed-ses:
+    parameters:
+    - $ref: '#/components/parameters/BusinessID'
+    put:
+      operationId: putManagedSESSendingProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManagedSESSendingProfileInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/Profile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/AgentsNotFound'
+        '401':
+          description: Missing or invalid bearer access token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: JSON request body exceeds 1 MiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        default:
+          description: Unexpected HTTP or proxy failure; body may be empty or non-JSON. Preserve status, headers,
+            request ID, and bounded raw body.
+        '409':
+          description: Concurrent provider configuration/provisioning operation or stale profile state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-manyforge-business-param: id
+      x-manyforge-audience: management
+      x-manyforge-resource: mailing.sendingProfile
+      x-manyforge-method: replaceManagedSes
+      tags:
+      - MailingSendingProfile
   /api/v1/businesses/{id}/mailing/sending-profile:
     parameters:
     - $ref: '#/components/parameters/BusinessID'
@@ -17821,6 +18039,8 @@ components:
       type: object
       required: [checks]
       properties:
+        managed_ses:
+          type: boolean
         checks:
           type: array
           items:
@@ -21619,10 +21839,49 @@ components:
         new_email:
           type: string
           format: email
+    ConfigureSESDomain:
+      type: object
+      additionalProperties: false
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [provision, refresh, enable_receiving, disable_receiving, use_managed, use_ses, use_legacy]
+    ManagedSESDNSRecord:
+      type: object
+      required: [name, type, value]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [CNAME, MX]
+        value:
+          type: string
+    ManagedSESDomain:
+      type: object
+      required: [region, status, receiving, records]
+      properties:
+        region:
+          type: string
+        status:
+          type: string
+          enum: [unconfigured, pending, verified]
+        receiving:
+          type: boolean
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManagedSESDNSRecord'
     EmailDomain:
       type: object
       description: custom domain / sending identity with mode, verification, and outbound-auth state (FR-012/FR-013).
       properties:
+        support_provider:
+          type: string
+          enum: [legacy, ses, managed_ses]
+        managed_ses:
+          $ref: '#/components/schemas/ManagedSESDomain'
         id:
           type: string
           format: uuid
@@ -24509,6 +24768,25 @@ components:
       - secret_access_key
       nullable: true
       description: Required when creating or switching to SES; omitted/null preserves existing SES credentials.
+    ManagedSESSendingProfileInput:
+      type: object
+      additionalProperties: false
+      required: [from_email, from_name]
+      properties:
+        from_email:
+          type: string
+          format: email
+        from_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        reply_to:
+          type: string
+          format: email
+          nullable: true
+        postal_address:
+          type: string
+          nullable: true
     SESSendingProfileInput:
       type: object
       properties:
@@ -24609,6 +24887,8 @@ components:
       - feedback_error
       - feedback_confirmed_at
       properties:
+        managed_ses:
+          type: boolean
         id:
           type: string
           format: uuid

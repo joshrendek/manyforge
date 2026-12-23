@@ -17,6 +17,7 @@ from pydantic import TypeAdapter, StrictBool, StrictBytes, StrictFloat, StrictIn
 from manyforge.model_support import JsonValue, UNSET, UnsetType
 from manyforge.transport import (SyncTransport, AsyncTransport, Request, RequestOptions, QueryParameter, Upload, ByteStream, AsyncByteStream, PaginationError)
 from uuid import UUID
+from manyforge.models.managed_ses_sending_profile_input import ManagedSESSendingProfileInput
 from manyforge.models.sending_profile import SendingProfile
 from manyforge.models.sending_profile_input import SendingProfileInput
 from manyforge.models.test_send_input import TestSendInput
@@ -104,6 +105,39 @@ class BusinessMailingSendingProfileResource:
             headers={
             },
             body=sending_profile_input,
+            form={
+            },
+
+            content_type="application/json",
+
+
+            accept="application/json",
+
+        )
+        return self._transport.request(request, request_options=request_options)
+
+    def replace_managed_ses(
+        self,
+        *,
+
+        managed_ses_sending_profile_input: ManagedSESSendingProfileInput,
+
+        request_options: RequestOptions | None = None,
+    ) -> SendingProfile:
+        request = Request(
+            operation_id="putManagedSESSendingProfile",
+            method="PUT",
+            path="/api/v1/businesses/{id}/mailing/sending-profile/managed-ses",
+            authenticated=True,
+            response=TypeAdapter(SendingProfile),
+            path_parameters={
+                "id": self._bindings["id"],
+            },
+            query=(
+            ),
+            headers={
+            },
+            body=managed_ses_sending_profile_input,
             form={
             },
 
@@ -259,6 +293,39 @@ class AsyncBusinessMailingSendingProfileResource:
             headers={
             },
             body=sending_profile_input,
+            form={
+            },
+
+            content_type="application/json",
+
+
+            accept="application/json",
+
+        )
+        return await self._transport.request(request, request_options=request_options)
+
+    async def replace_managed_ses(
+        self,
+        *,
+
+        managed_ses_sending_profile_input: ManagedSESSendingProfileInput,
+
+        request_options: RequestOptions | None = None,
+    ) -> SendingProfile:
+        request = Request(
+            operation_id="putManagedSESSendingProfile",
+            method="PUT",
+            path="/api/v1/businesses/{id}/mailing/sending-profile/managed-ses",
+            authenticated=True,
+            response=TypeAdapter(SendingProfile),
+            path_parameters={
+                "id": self._bindings["id"],
+            },
+            query=(
+            ),
+            headers={
+            },
+            body=managed_ses_sending_profile_input,
             form={
             },
 

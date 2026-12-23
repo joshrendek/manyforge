@@ -1731,3 +1731,28 @@ CREATE FUNCTION portal_domain_primary(p_business_id uuid) RETURNS TABLE (hostnam
     WHERE d.business_id = p_business_id AND d.verified_at IS NOT NULL
     ORDER BY d.verified_at, d.id LIMIT 1;
 $$;
+
+-- Ownership, SES verification, receiving, and reply transport are independent.
+ALTER TABLE email_domain
+    ADD COLUMN support_provider text NOT NULL DEFAULT 'legacy'
+        CHECK (support_provider IN ('legacy','ses','managed_ses')),
+    ADD COLUMN ses_region text,
+    ADD COLUMN ses_dkim_tokens text[],
+    ADD COLUMN ses_dkim_zone text,
+    ADD COLUMN ses_ready_at timestamptz,
+    ADD COLUMN ses_receiving_at timestamptz;
+ALTER TABLE mailing_sending_profile
+    ADD COLUMN managed_ses boolean NOT NULL DEFAULT false;
+ALTER TABLE ticket_message ADD COLUMN ses_message_id text;
+
+CREATE TABLE managed_ses_topic (
+    arn text PRIMARY KEY,
+    confirmed boolean NOT NULL,
+    changed_at timestamptz NOT NULL
+);
+
+CREATE TABLE managed_ses_budget (
+    scope text PRIMARY KEY,
+    window_start timestamptz NOT NULL,
+    used integer NOT NULL
+);

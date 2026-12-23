@@ -270,4 +270,141 @@ describe('MailingSendingProfileComponent', () => {
     expect(component.profile()).toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="sending-test-success"]')).toBeNull();
   });
+
+  it('offers managed SES only when configured and preserves existing SES credential requirements', async () => {
+    load();
+    component.stage.set(1);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="sending-mode-managed-ses"]'),
+    ).toBeNull();
+    fixture.nativeElement.querySelector('[data-testid="sending-mode-ses"]').click();
+    fixture.detectChanges();
+    component.sesRegion = 'us-east-1';
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="resend-switch-warning"]')?.textContent,
+    ).toContain('removes the Resend webhook');
+    expect(component.canSave()).toBe(false);
+    component.sesAccessKeyId = 'access';
+    component.sesSecretAccessKey = 'secret';
+    component.sesConfigurationSet = 'set';
+    component.snsTopicArn = 'topic';
+    component.save();
+    const saved = http.expectOne(PROFILE_URL);
+    expect(saved.request.body).toMatchObject({
+      mode: 'ses',
+      ses: { access_key_id: 'access', secret_access_key: 'secret' },
+      ses_region: 'us-east-1',
+      ses_configuration_set: 'set',
+      sns_topic_arn: 'topic',
+    });
+    expect(saved.request.body.managed_ses).toBeUndefined();
+    saved.flush({ ...profile, mode: 'ses' });
+  });
+
+  it('never submits credentials or personal SES configuration for managed sending', async () => {
+    load(
+      {
+        ...profile,
+        mode: 'ses',
+        ses_region: 'us-east-1',
+        ses_configuration_set: 'set',
+        sns_topic_arn: 'topic',
+      },
+      { ...readySetup, managed_ses: true },
+    );
+    component.stage.set(1);
+    component.replaceCredentials.set(true);
+    component.sesAccessKeyId = 'access';
+    component.sesSecretAccessKey = 'secret';
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    el.querySelector<HTMLInputElement>('[data-testid="sending-mode-managed-ses"]')!.click();
+    fixture.detectChanges();
+    expect(component.mode).toBe('managed_ses');
+    expect(component.sesAccessKeyId).toBe('');
+    expect(component.sesSecretAccessKey).toBe('');
+    expect(el.querySelector('[data-testid="sending-ses-fields"]')).toBeNull();
+    expect(el.querySelector('[data-testid="sending-managed-ses-fields"]')).toBeTruthy();
+    expect(el.querySelector('.feedback-path')).toBeNull();
+    expect(component.hasUnsavedChanges()).toBe(true);
+    component.save();
+    const save = http.expectOne(`${PROFILE_URL}/managed-ses`);
+    expect(save.request.body).toEqual({
+      from_email: profile.from_email,
+      from_name: profile.from_name,
+      reply_to: null,
+      postal_address: null,
+    });
+    const managed = {
+      ...profile,
+      mode: 'ses',
+      managed_ses: true,
+      has_credentials: false,
+      ses_region: 'us-east-1',
+      ses_configuration_set: 'shared',
+      sns_topic_arn: 'shared-topic',
+    };
+    save.flush(managed);
+    expect(component.mode).toBe('managed_ses');
+    expect(component.hasUnsavedChanges()).toBe(false);
+    expect(component.verificationBlocker()).toBe('');
+    component.verify();
+    http.expectOne(`${PROFILE_URL}/verify`).flush({
+      ...managed,
+      status: 'verified',
+      feedback_status: 'ready',
+    });
+    expect(component.testBlocker()).toBe('');
+    component.mode = 'ses';
+    component.modeChanged();
+    expect(component.credentialsStoredForMode()).toBe(false);
+    expect(component.sesRegion).toBe('');
+    expect(component.sesConfigurationSet).toBe('');
+    expect(component.snsTopicArn).toBe('');
+    expect(component.hasUnsavedChanges()).toBe(true);
+    expect(component.canSave()).toBe(false);
+  });
+
+  it('lists only domains with verified ownership and a verified SES identity', () => {
+    load({ ...profile, mode: 'ses', managed_ses: true }, { ...readySetup, managed_ses: true });
+    component.refreshDomains();
+    const ses = { status: 'verified', region: 'us-east-1', records: [], receiving: false };
+    http.expectOne(`/api/v1/businesses/${BUSINESS_ID}/email-domains`).flush({
+      items: [
+        { ...verifiedDomain, managed_ses: ses },
+        {
+          ...verifiedDomain,
+          id: 'd2',
+          domain: 'other.test',
+          managed_ses: { ...ses, status: 'pending' },
+        },
+        {
+          ...verifiedDomain,
+          id: 'd3',
+          domain: 'revoked.test',
+          verification: 'unverified',
+          managed_ses: ses,
+        },
+      ],
+    });
+    fixture.detectChanges();
+    expect(component.managedDomains().map((d) => d.domain)).toEqual(['example.test']);
+  });
+
+  it('keeps managed profiles distinct if an administrator disables managed SES', () => {
+    load({
+      ...profile,
+      mode: 'ses',
+      managed_ses: true,
+      status: 'verified',
+      feedback_status: 'ready',
+    });
+    expect(component.mode).toBe('managed_ses');
+    expect(component.canSave()).toBe(false);
+    expect(component.testBlocker()).toContain('Managed SES is unavailable');
+    expect(fixture.nativeElement.querySelector('[data-testid="sending-ses-fields"]')).toBeNull();
+  });
 });

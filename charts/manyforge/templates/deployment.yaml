@@ -135,6 +135,18 @@ spec:
                   name: {{ .Values.secrets.masterKeys.secretName }}
                   key: {{ .Values.secrets.masterKeys.inboundReplyTokenKey }}
                   optional: true
+            {{- if and .Values.managedSES.region .Values.managedSES.secretName }}
+            - name: MANYFORGE_MANAGED_SES_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.managedSES.secretName }}
+                  key: access-key-id
+            - name: MANYFORGE_MANAGED_SES_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.managedSES.secretName }}
+                  key: secret-access-key
+            {{- end }}
             {{- if .Values.secrets.blob.secretName }}
             - name: AWS_ACCESS_KEY_ID
               valueFrom:

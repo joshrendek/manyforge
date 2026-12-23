@@ -5056,6 +5056,27 @@
           }
         ]
       },
+      "ConfigureSESDomain": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "provision",
+              "refresh",
+              "enable_receiving",
+              "disable_receiving",
+              "use_managed",
+              "use_ses",
+              "use_legacy"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
       "ConfirmTenantMerge": {
         "properties": {
           "destination_name": {
@@ -6106,11 +6127,22 @@
             "format": "uuid",
             "type": "string"
           },
+          "managed_ses": {
+            "$ref": "#/components/schemas/ManagedSESDomain"
+          },
           "mode": {
             "$ref": "#/components/schemas/EmailDomainMode"
           },
           "spf_state": {
             "$ref": "#/components/schemas/DnsRecordState"
+          },
+          "support_provider": {
+            "enum": [
+              "legacy",
+              "ses",
+              "managed_ses"
+            ],
+            "type": "string"
           },
           "tenant_root_id": {
             "format": "uuid",
@@ -7996,6 +8028,9 @@
               }
             ],
             "description": "Brand-logo object storage. Reported separately from checks because it never blocks sending."
+          },
+          "managed_ses": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -8051,6 +8086,88 @@
           "message",
           "action",
           "required_for"
+        ],
+        "type": "object"
+      },
+      "ManagedSESDNSRecord": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "CNAME",
+              "MX"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "value"
+        ],
+        "type": "object"
+      },
+      "ManagedSESDomain": {
+        "properties": {
+          "receiving": {
+            "type": "boolean"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/ManagedSESDNSRecord"
+            },
+            "type": "array"
+          },
+          "region": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "unconfigured",
+              "pending",
+              "verified"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "region",
+          "status",
+          "receiving",
+          "records"
+        ],
+        "type": "object"
+      },
+      "ManagedSESSendingProfileInput": {
+        "additionalProperties": false,
+        "properties": {
+          "from_email": {
+            "format": "email",
+            "type": "string"
+          },
+          "from_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "postal_address": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reply_to": {
+            "format": "email",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_email",
+          "from_name"
         ],
         "type": "object"
       },
@@ -10107,6 +10224,9 @@
             "format": "date-time",
             "nullable": true,
             "type": "string"
+          },
+          "managed_ses": {
+            "type": "boolean"
           },
           "mode": {
             "enum": [
@@ -21365,6 +21485,129 @@
         "x-manyforge-resource": "inbox.emailDomains"
       }
     },
+    "/api/v1/businesses/{id}/email-domains/{did}/ses": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/id"
+        },
+        {
+          "$ref": "#/components/parameters/did"
+        }
+      ],
+      "post": {
+        "description": "Requires inbox.manage. Provisioning requires the current ManyForge DNS ownership record.",
+        "operationId": "InboxEmailDomainsConfigureSes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigureSESDomain"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailDomain"
+                }
+              }
+            },
+            "description": "verification result (verified or still pending with current dns state)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation identifier when available.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Missing or invalid bearer access token.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation identifier when available.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/SupportCRMNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/SupportCRMConflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation identifier when available.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Tenant maintenance is in progress; request cannot proceed.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation identifier when available.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unexpected HTTP error. Intermediaries may return non-JSON bodies; preserve the actual status, headers and bounded raw body.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation identifier when available.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Configure SES for a verified business domain",
+        "tags": [
+          "InboxEmailDomains"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "configureSes",
+        "x-manyforge-resource": "inbox.emailDomains"
+      }
+    },
     "/api/v1/businesses/{id}/email-domains/{did}/verify": {
       "parameters": [
         {
@@ -27173,6 +27416,87 @@
         "x-manyforge-audience": "management",
         "x-manyforge-business-param": "id",
         "x-manyforge-method": "replace",
+        "x-manyforge-resource": "mailing.sendingProfile"
+      }
+    },
+    "/api/v1/businesses/{id}/mailing/sending-profile/managed-ses": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/BusinessID"
+        }
+      ],
+      "put": {
+        "operationId": "putManagedSESSendingProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManagedSESSendingProfileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Profile"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Missing or invalid bearer access token"
+          },
+          "404": {
+            "$ref": "#/components/responses/AgentsNotFound"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Concurrent provider configuration/provisioning operation or stale profile state"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "JSON request body exceeds 1 MiB"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "default": {
+            "description": "Unexpected HTTP or proxy failure; body may be empty or non-JSON. Preserve status, headers, request ID, and bounded raw body."
+          }
+        },
+        "tags": [
+          "MailingSendingProfile"
+        ],
+        "x-manyforge-audience": "management",
+        "x-manyforge-business-param": "id",
+        "x-manyforge-method": "replaceManagedSes",
         "x-manyforge-resource": "mailing.sendingProfile"
       }
     },

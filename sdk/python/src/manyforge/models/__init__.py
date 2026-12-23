@@ -144,6 +144,8 @@ from .condition_config import ConditionConfig
 from .condition_node import ConditionNode
 from .condition_node_properties_kind_enum import ConditionNodePropertiesKindEnum
 from .condition_predicate import ConditionPredicate
+from .configure_ses_domain import ConfigureSESDomain
+from .configure_ses_domain_properties_action_enum import ConfigureSESDomainPropertiesActionEnum
 from .confirm_tenant_merge import ConfirmTenantMerge
 from .connector import Connector
 from .connector_failed_ops_dismiss_result import ConnectorFailedOpsDismissResult
@@ -197,6 +199,7 @@ from .email_domain import EmailDomain
 from .email_domain_dns_challenge import EmailDomainDnsChallenge
 from .email_domain_mode import EmailDomainMode
 from .email_domain_page import EmailDomainPage
+from .email_domain_properties_support_provider_enum import EmailDomainPropertiesSupportProviderEnum
 from .email_domain_verification import EmailDomainVerification
 from .enrollment import Enrollment
 from .enrollment_counts import EnrollmentCounts
@@ -287,6 +290,11 @@ from .mailing_setup_check import MailingSetupCheck
 from .mailing_setup_check_properties_id_enum import MailingSetupCheckPropertiesIdEnum
 from .mailing_setup_check_properties_required_for_items_enum import MailingSetupCheckPropertiesRequiredForItemsEnum
 from .mailing_setup_check_properties_status_enum import MailingSetupCheckPropertiesStatusEnum
+from .managed_ses_domain import ManagedSESDomain
+from .managed_ses_domain_properties_status_enum import ManagedSESDomainPropertiesStatusEnum
+from .managed_ses_sending_profile_input import ManagedSESSendingProfileInput
+from .managed_sesdns_record import ManagedSESDNSRecord
+from .managed_sesdns_record_properties_type_enum import ManagedSESDNSRecordPropertiesTypeEnum
 from .mcp_discovered_tool import MCPDiscoveredTool
 from .mcp_discovered_tool_properties_effect_enum import MCPDiscoveredToolPropertiesEffectEnum
 from .mcp_server import MCPServer

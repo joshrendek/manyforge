@@ -1533,6 +1533,12 @@ type EmailDomain struct {
 	SpfState          EmailDomainSpfState `json:"spf_state"`
 	CreatedAt         time.Time           `json:"created_at"`
 	UpdatedAt         time.Time           `json:"updated_at"`
+	SupportProvider   string              `json:"support_provider"`
+	SesRegion         *string             `json:"ses_region"`
+	SesDkimTokens     []string            `json:"ses_dkim_tokens"`
+	SesDkimZone       *string             `json:"ses_dkim_zone"`
+	SesReadyAt        pgtype.Timestamptz  `json:"ses_ready_at"`
+	SesReceivingAt    pgtype.Timestamptz  `json:"ses_receiving_at"`
 }
 
 type EmailSuppression struct {
@@ -1846,6 +1852,7 @@ type MailingSendingProfile struct {
 	FeedbackStatus              string             `json:"feedback_status"`
 	FeedbackError               *string            `json:"feedback_error"`
 	FeedbackConfirmedAt         pgtype.Timestamptz `json:"feedback_confirmed_at"`
+	ManagedSes                  bool               `json:"managed_ses"`
 }
 
 type MailingSuppression struct {
@@ -1886,6 +1893,18 @@ type MailingTrackingEvent struct {
 	ProviderPayload []byte           `json:"provider_payload"`
 	OccurredAt      time.Time        `json:"occurred_at"`
 	CreatedAt       time.Time        `json:"created_at"`
+}
+
+type ManagedSesBudget struct {
+	Scope       string    `json:"scope"`
+	WindowStart time.Time `json:"window_start"`
+	Used        int32     `json:"used"`
+}
+
+type ManagedSesTopic struct {
+	Arn       string    `json:"arn"`
+	Confirmed bool      `json:"confirmed"`
+	ChangedAt time.Time `json:"changed_at"`
 }
 
 type McpServer struct {
@@ -2285,6 +2304,7 @@ type TicketMessage struct {
 	DroppedAttachments   []byte                   `json:"dropped_attachments"`
 	HistoricalID         *string                  `json:"historical_id"`
 	HistoricalMetadata   []byte                   `json:"historical_metadata"`
+	SesMessageID         *string                  `json:"ses_message_id"`
 }
 
 type TicketRequesterContext struct {

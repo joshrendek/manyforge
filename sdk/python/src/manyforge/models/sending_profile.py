@@ -38,6 +38,7 @@ class SendingProfile(Model):
     has_credentials: StrictBool = Field(..., alias="has_credentials")
     id: UUID = Field(..., alias="id")
     last_verified_at: datetime | None = Field(..., alias="last_verified_at")
+    managed_ses: StrictBool | UnsetType = Field(default=UNSET, alias="managed_ses")
     mode: SendingProfilePropertiesModeEnum = Field(..., alias="mode")
     postal_address: str | None = Field(..., alias="postal_address")
     reply_to: str | None = Field(..., alias="reply_to")

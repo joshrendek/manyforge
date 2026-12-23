@@ -259,6 +259,25 @@ func TestSupportAdminNotifications(t *testing.T) {
 	if state != "failed" {
 		t.Fatalf("terminal state=%s", state)
 	}
+	// An explicit SES route takes priority over a still-active Resend profile.
+	exec("UPDATE email_domain SET support_provider='managed_ses',ses_ready_at=now(),ses_region='us-east-1' WHERE business_id=$1", st.master)
+	managed := &captureManagedSES{}
+	sub.ManagedSender = managed
+	msgID := uuid.New()
+	exec("INSERT INTO ticket_message(id,ticket_id,business_id,tenant_root_id,direction,message_id,body_text) VALUES ($1,$2,$3,$3,'inbound',$4,'Another request')", msgID, ticketID, st.master, msgID.String()+"@example.com")
+	inbound.Payload, _ = json.Marshal(map[string]any{"business_id": st.master, "ticket_id": ticketID, "message_id": msgID})
+	queue(inbound)
+	if err := tdb.Super.QueryRow(ctx, "SELECT id FROM notification WHERE principal_id=$1 AND ref->>'message_id'=$2", owner, msgID.String()).Scan(&pendingID); err != nil {
+		t.Fatal(err)
+	}
+	data, _ = json.Marshal(map[string]any{"notification_id": pendingID})
+	profileCalls = profile.calls
+	if err := send(events.Event{TenantRootID: st.master, Payload: data, MaxAttempts: 10}); err != nil {
+		t.Fatal(err)
+	}
+	if managed.calls != 1 || profile.calls != profileCalls || managed.last.SupportBusinessID != st.master || managed.last.AutoSubmitted != "auto-generated" {
+		t.Fatal("SES notification misrouted")
+	}
 	// The production database suppression checker short-circuits the transport.
 	if err := tdb.Super.QueryRow(ctx, "SELECT id FROM notification WHERE principal_id=$1 AND ref->>'message_id'=$2", owner, childMessage.String()).Scan(&pendingID); err != nil {
 		t.Fatal(err)

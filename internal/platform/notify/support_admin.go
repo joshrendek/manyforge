@@ -22,6 +22,7 @@ type SupportAdminSubscriber struct {
 	From          string
 	BaseURL       string
 	ProfileSender SupportProfileSender
+	ManagedSender Sender
 	Suppression   mailer.SuppressionChecker
 }
 
@@ -61,7 +62,7 @@ func (s SupportAdminSubscriber) Send(ctx context.Context, tx pgx.Tx, e events.Ev
 	if err != nil {
 		return fmt.Errorf("support admin: context: %w", err)
 	}
-	identity, hasProfile, err := (SendSubscriber{}).resendSupportIdentity(ctx, tx, businessID, e.TenantRootID)
+	identity, hasProfile, err := LookupSupportIdentity(ctx, tx, businessID, e.TenantRootID)
 	if err != nil {
 		return fmt.Errorf("support admin: identity: %w", err)
 	}
@@ -70,7 +71,7 @@ func (s SupportAdminSubscriber) Send(ctx context.Context, tx pgx.Tx, e events.Ev
 		fromAddress = identity.fromAddress
 	}
 	from, err := mail.ParseAddress(fromAddress)
-	if err != nil || (!hasProfile && s.Sender == nil) || (hasProfile && (s.ProfileSender == nil || identity.profileStatus != "verified")) {
+	if err != nil || (!hasProfile && s.Sender == nil) || (hasProfile && !identity.Available(s.ProfileSender, s.ManagedSender)) {
 		return s.deliveryFailure(ctx, tx, e, p.NotificationID)
 	}
 	if s.Suppression != nil {
@@ -93,7 +94,7 @@ func (s SupportAdminSubscriber) Send(ctx context.Context, tx pgx.Tx, e events.Ev
 		ExtraHeaders:  map[string]string{"X-Auto-Response-Suppress": "All"},
 	}
 	if hasProfile {
-		err = s.ProfileSender.SendSupportReply(ctx, identity.profileID, message)
+		_, err = identity.Send(ctx, s.ProfileSender, s.ManagedSender, message)
 	} else {
 		err = s.Sender.Send(ctx, message)
 	}

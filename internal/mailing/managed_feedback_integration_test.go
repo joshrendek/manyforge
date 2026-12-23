@@ -1,0 +1,181 @@
+//go:build integration
+
+package mailing_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/sesv2"
+	"github.com/aws/aws-sdk-go-v2/service/sesv2/types"
+	"github.com/aws/aws-sdk-go-v2/service/sts"
+	"github.com/go-chi/chi/v5"
+	"github.com/manyforge/manyforge/internal/mailing"
+	"github.com/manyforge/manyforge/internal/mailing/provider"
+	"github.com/manyforge/manyforge/internal/mailing/snsverify"
+	"github.com/manyforge/manyforge/internal/platform/db/testdb"
+)
+
+const managedTopic = "arn:aws:sns:us-east-1:123456789012:managed"
+
+type managedClient struct{ sent []*sesv2.SendEmailInput }
+
+func (f *managedClient) SendEmail(_ context.Context, in *sesv2.SendEmailInput, _ ...func(*sesv2.Options)) (*sesv2.SendEmailOutput, error) {
+	f.sent = append(f.sent, in)
+	return &sesv2.SendEmailOutput{MessageId: aws.String("managed-1")}, nil
+}
+func (*managedClient) GetAccount(context.Context, *sesv2.GetAccountInput, ...func(*sesv2.Options)) (*sesv2.GetAccountOutput, error) {
+	return &sesv2.GetAccountOutput{SendingEnabled: true}, nil
+}
+func (*managedClient) GetEmailIdentity(context.Context, *sesv2.GetEmailIdentityInput, ...func(*sesv2.Options)) (*sesv2.GetEmailIdentityOutput, error) {
+	return &sesv2.GetEmailIdentityOutput{VerifiedForSendingStatus: true}, nil
+}
+func (*managedClient) GetCallerIdentity(context.Context, *sts.GetCallerIdentityInput, ...func(*sts.Options)) (*sts.GetCallerIdentityOutput, error) {
+	return &sts.GetCallerIdentityOutput{Account: aws.String("123456789012")}, nil
+}
+func (*managedClient) GetConfigurationSet(context.Context, *sesv2.GetConfigurationSetInput, ...func(*sesv2.Options)) (*sesv2.GetConfigurationSetOutput, error) {
+	return &sesv2.GetConfigurationSetOutput{}, nil
+}
+func (*managedClient) GetConfigurationSetEventDestinations(context.Context, *sesv2.GetConfigurationSetEventDestinationsInput, ...func(*sesv2.Options)) (*sesv2.GetConfigurationSetEventDestinationsOutput, error) {
+	return &sesv2.GetConfigurationSetEventDestinationsOutput{EventDestinations: []types.EventDestination{{Enabled: true, SnsDestination: &types.SnsDestination{TopicArn: aws.String(managedTopic)}, MatchingEventTypes: []types.EventType{types.EventTypeBounce, types.EventTypeComplaint}}}}, nil
+}
+
+func TestManagedSESCampaignAndFeedback(t *testing.T) {
+	ctx := context.Background()
+	tdb, err := testdb.Start(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tdb.Close(ctx)
+	seed := seedMailingTenant(ctx, t, tdb)
+	svc, _ := campaignService(t, ctx, tdb, seed)
+	client := &managedClient{}
+	svc.ManagedSES = &provider.ManagedSES{DB: tdb.App, Client: client, Identity: client, Region: "us-east-1", ConfigurationSet: "managed", TopicARN: managedTopic, AccountRate: 10, BusinessRate: 5}
+	factory := &provider.Factory{ManagedSES: svc.ManagedSES}
+	svc.Providers = provider.NewCache(factory.Build, time.Minute)
+	input := mailing.SendingProfileInput{Mode: "ses", ManagedSES: true, FromEmail: "test@example.test", FromName: "Test"}
+	put := func() (mailing.SendingProfile, error) {
+		return svc.PutSendingProfile(ctx, seed.principalID, seed.businessID, input)
+	}
+	if _, err = put(); err == nil {
+		t.Fatal("unowned identity accepted")
+	}
+	if _, err = tdb.Super.Exec(ctx, `INSERT INTO email_domain(id,business_id,tenant_root_id,domain,mode,verify_token,verified_at,ses_region,ses_ready_at) VALUES(gen_random_uuid(),$1,$1,'example.test','provider_route','proof',now(),'us-east-1',now())`, seed.businessID); err != nil {
+		t.Fatal(err)
+	}
+	input.SES = &mailing.SESCredentials{AccessKeyID: "override"}
+	if _, err = put(); err == nil {
+		t.Fatal("credential override accepted")
+	}
+	input.SES = nil
+	profile, err := put()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !profile.ManagedSES || profile.HasCredentials || profile.SNSTopicARN != nil || profile.SESConfigurationSet != nil {
+		t.Fatal("unexpected managed profile metadata")
+	}
+	verify := func() mailing.SendingProfile {
+		p, err := svc.VerifySendingProfile(ctx, seed.principalID, seed.businessID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	if verify().FeedbackStatus == "ready" {
+		t.Fatal("feedback ready without confirmation")
+	}
+
+	key, cert, roots := webhookSigningCertificate(t)
+	h := mailing.NewWebhookHandler(tdb.App, svc.Sealer, nil)
+	h.ManagedTopic = managedTopic
+	h.SNS = &snsverify.Verifier{Roots: roots, Client: webhookDoer(func(r *http.Request) (*http.Response, error) {
+		b := []byte("ok")
+		if strings.HasSuffix(r.URL.Path, ".pem") {
+			b = cert
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(bytes.NewReader(b)), Header: make(http.Header)}, nil
+	})}
+	router := chi.NewRouter()
+	h.PublicRoutes(router)
+	e := snsEnvelope{Type: "SubscriptionConfirmation", MessageID: "confirm", TopicARN: managedTopic, Message: "confirm", Timestamp: "2026-10-11T00:00:00Z", Token: "token", SubscribeURL: "https://sns.us-east-1.amazonaws.com/?Action=ConfirmSubscription&Token=token", SignatureVersion: "2", SigningCertURL: "https://sns.us-east-1.amazonaws.com/SimpleNotificationService-test.pem"}
+	post := func(status int) {
+		t.Helper()
+		e.Signature = signSNSEnvelope(t, key, e)
+		b, err := json.Marshal(e)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := httptest.NewRequest(http.MethodPost, "/inbound/managed-ses/feedback", bytes.NewReader(b))
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, r)
+		if w.Code != status {
+			t.Fatalf("%s: got %d, want %d", e.Type, w.Code, status)
+		}
+	}
+	e.TopicARN = managedTopic + "-other"
+	post(401)
+	e.TopicARN = managedTopic
+	post(200)
+	if p := verify(); p.Status != "verified" || p.FeedbackStatus != "ready" {
+		t.Fatalf("verification: %+v", p)
+	}
+	send := func() error { return svc.TestSendingProfile(ctx, seed.principalID, seed.businessID, "a@example.test") }
+	if err = send(); err != nil {
+		t.Fatal(err)
+	}
+	if len(client.sent) != 1 || len(client.sent[0].EmailTags) != 1 || aws.ToString(client.sent[0].EmailTags[0].Value) != profile.ID.String() {
+		t.Fatal("missing SES profile tag")
+	}
+	e.Type = "Notification"
+	e.MessageID = "feedback"
+	e.SubscribeURL, e.Token = "", ""
+	e.Message = fmt.Sprintf(`{"eventType":"Bounce","mail":{"messageId":"managed-1","tags":{"mf_route":[%q]}},"bounce":{"bounceType":"Permanent","bouncedRecipients":[{"emailAddress":"a@example.test"}]}}`, profile.ID.String())
+	post(200)
+	post(200)
+	var n int
+	if err = tdb.Super.QueryRow(ctx, "SELECT count(*) FROM mailing_provider_webhook_delivery WHERE profile_id=$1 AND external_event_id='feedback'", profile.ID).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("feedback count %d: %v", n, err)
+	}
+	e.MessageID = "support-feedback"
+	e.Message = strings.Replace(e.Message, profile.ID.String(), "support", 1)
+	post(200)
+	if err = send(); err == nil || len(client.sent) != 1 {
+		t.Fatal("support suppression bypassed")
+	}
+	if _, err = tdb.Super.Exec(ctx, "UPDATE email_domain SET verified_at=NULL WHERE business_id=$1", seed.businessID); err != nil {
+		t.Fatal(err)
+	}
+	if err = svc.TestSendingProfile(ctx, seed.principalID, seed.businessID, "other@example.test"); err == nil || len(client.sent) != 1 {
+		t.Fatal("lost ownership bypassed")
+	}
+}
+
+func TestManagedSESResendOverlap(t *testing.T) {
+	rh := newReceivedHarness(t)
+	disable := func() error { return rh.fx.svc.DeleteSendingProfile(rh.ctx, rh.seed.principalID, rh.seed.businessID) }
+	if err := disable(); err == nil {
+		t.Fatal("deleted profile while support relies on Resend")
+	}
+	if _, err := rh.tdb.Super.Exec(rh.ctx, "UPDATE email_domain SET ses_region='us-east-1',ses_ready_at=now(),ses_receiving_at=now() WHERE business_id=$1", rh.seed.businessID); err != nil {
+		t.Fatal(err)
+	}
+	if err := disable(); err == nil {
+		t.Fatal("deleted profile while replies rely on Resend")
+	}
+	if _, err := rh.tdb.Super.Exec(rh.ctx, "UPDATE email_domain SET support_provider='managed_ses' WHERE business_id=$1", rh.seed.businessID); err != nil {
+		t.Fatal(err)
+	}
+	if code := rh.post(t, "overlap", rh.key); code != http.StatusOK || rh.recorded(t, "overlap") != 1 {
+		t.Fatalf("Resend callback during overlap: %d", code)
+	}
+}

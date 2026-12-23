@@ -117,6 +117,9 @@ func (s *Service) VerifySendingProfile(ctx context.Context, principalID, busines
 			feedbackStatus, feedbackMessage = "error", message
 		}
 	case "ses":
+		if profile.ManagedSES && verifyErr == nil {
+			feedbackStatus = "ready"
+		}
 		if feedbackStatus != "ready" {
 			feedbackStatus = "pending"
 		}
@@ -425,6 +428,12 @@ func (s *Service) loadProviderProfile(ctx context.Context, principalID, business
 		if err != nil {
 			return err
 		}
+		if row.ManagedSes {
+			if s.ManagedSES == nil {
+				return mailprovider.ErrSESConfiguration
+			}
+			return managedDomain(ctx, tx, businessID, row.FromEmail, s.ManagedSES.Region)
+		}
 		if row.SecretRef.Valid {
 			if s.Vault == nil {
 				return mailprovider.ErrCredentialStorage
@@ -466,6 +475,10 @@ func (s *Service) loadProviderProfile(ctx context.Context, principalID, business
 		}
 		p.ResendAPIKey = creds.APIKey
 	case dbgen.MailingSendModeSes:
+		if row.ManagedSes {
+			p.ManagedSES = true
+			break
+		}
 		var creds SESCredentials
 		if err := json.Unmarshal(credential, &creds); err != nil ||
 			strings.TrimSpace(creds.AccessKeyID) == "" || strings.TrimSpace(creds.SecretAccessKey) == "" {

@@ -174,6 +174,22 @@ export interface DnsChallenge {
   mx_hint: string | null;
 }
 
+export type SESDomainAction =
+  | 'provision'
+  | 'refresh'
+  | 'enable_receiving'
+  | 'disable_receiving'
+  | 'use_managed'
+  | 'use_ses'
+  | 'use_legacy';
+
+export interface ManagedSESDomain {
+  region: string;
+  status: 'unconfigured' | 'pending' | 'verified';
+  records: { name: string; value: string; type: 'CNAME' | 'MX' }[];
+  receiving: boolean;
+}
+
 // EmailDomain is the API view of a custom domain / sending identity. verified_at
 // is null until verified; dns_challenge is recomposed on every read so the
 // operator can re-fetch the records to publish.
@@ -183,6 +199,8 @@ export interface EmailDomain {
   tenant_root_id: string;
   domain: string;
   mode: EmailDomainMode;
+  support_provider?: 'legacy' | 'managed_ses' | 'ses';
+  managed_ses?: ManagedSESDomain;
   verification: EmailDomainVerification;
   verified_at: string | null;
   dkim_state: DnsRecordState;
@@ -399,6 +417,17 @@ export class TicketService {
     );
   }
 
+  updateSESDomain(
+    businessId: string,
+    domainId: string,
+    action: SESDomainAction,
+  ): Observable<EmailDomain> {
+    return this.http.post<EmailDomain>(
+      `/api/v1/businesses/${businessId}/email-domains/${domainId}/ses`,
+      { action },
+    );
+  }
+
   // GET /businesses/{id}/inbound-addresses — keyset-paginated list of the system
   // address plus any custom addresses.
   listInboundAddresses(businessId: string, cursor?: string): Observable<Page<InboundAddress>> {
@@ -425,7 +454,7 @@ export class TicketService {
 
   // PATCH /businesses/{id}/inbound-addresses/{addressId} — set or clear (null) a
   // custom address's "send replies as" address. 400 when it is not on the domain
-  // of the business's verified Resend sending profile; 404 unknown/unauthorized.
+  // authorized for the selected support provider; 404 unknown/unauthorized.
   updateInboundAddressSendAs(
     businessId: string,
     addressId: string,

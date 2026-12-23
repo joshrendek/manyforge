@@ -34,6 +34,7 @@ type SendResult struct {
 // needed to build a Deliverer. Relay uses EmailDomainID, Resend uses its API
 // key, and SES uses region plus static credentials.
 type Profile struct {
+	ManagedSES          bool
 	ID                  uuid.UUID
 	UpdatedAt           time.Time
 	Mode                string

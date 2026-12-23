@@ -20,6 +20,7 @@ import type { MailingLogoStorage } from './MailingLogoStorage.js';
 export interface MailingSetup {
     checks: Array<MailingSetupCheck>;
     logoStorage?: MailingLogoStorage;
+    managedSes?: boolean;
 }
 
 

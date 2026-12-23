@@ -412,3 +412,27 @@ func TestIngressExtraHostsRequirePublicBaseURL(t *testing.T) {
 	// Without extra hosts an empty publicBaseURL is still fine (the default).
 	renderChart(t, map[string]string{"ingress.extraHosts": "null"})
 }
+
+func TestManagedSESChart(t *testing.T) {
+	const secret = "ses-operator-credentials"
+	output := renderChart(t, map[string]string{
+		"managedSES.region": "us-east-1", "managedSES.secretName": secret,
+		"managedSES.feedbackTopic":    "arn:aws:sns:us-east-1:123456789012:feedback",
+		"managedSES.receiptTopic":     "arn:aws:sns:us-east-1:123456789012:receipts",
+		"managedSES.configurationSet": "managed-mail", "managedSES.bucket": "private-receipts",
+	})
+	deployment := renderedSource(t, output, "templates/deployment.yaml")
+	configMap := renderedSource(t, output, "templates/configmap.yaml")
+	job := renderedSource(t, output, "templates/migrate-job.yaml")
+	if !strings.Contains(configMap, "MANYFORGE_MANAGED_SES_REGION: \"us-east-1\"") || strings.Contains(configMap, secret) || strings.Contains(job, secret) {
+		t.Fatal("wrong location for managed configuration")
+	}
+	for _, key := range []string{"MANYFORGE_MANAGED_SES_ACCESS_KEY_ID", "MANYFORGE_MANAGED_SES_SECRET_ACCESS_KEY", secret} {
+		if !strings.Contains(deployment, key) {
+			t.Fatalf("missing deployment secret reference %s", key)
+		}
+	}
+	if strings.Contains(renderChart(t, nil), "MANYFORGE_MANAGED_SES_ACCESS_KEY_ID") {
+		t.Fatal("disabled feature mounted a secret")
+	}
+}

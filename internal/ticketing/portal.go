@@ -43,6 +43,7 @@ type PortalService struct {
 	Blob          blob.StreamingStore
 	Resolve       httpx.PermissionResolver
 	Mailer        PortalSupportMailer
+	ManagedSender notify.Sender
 	ReplyTokenKey []byte
 	SystemDomain  string
 }

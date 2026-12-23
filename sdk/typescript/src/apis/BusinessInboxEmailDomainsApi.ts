@@ -13,9 +13,19 @@
 // Focused OpenAPI Generator API template; native HTTP is owned by Transport.
 import { Resource, PaginationError, type Transport, type RequestOptions, type ByteStream, type Upload } from '../transport.js';
 import { decodeJSON, type JsonValue } from '../model-support.js';
+import type { ConfigureSESDomain } from '../models/ConfigureSESDomain.js';
 import type { CreateEmailDomain } from '../models/CreateEmailDomain.js';
 import type { EmailDomain } from '../models/EmailDomain.js';
 import type { EmailDomainPage } from '../models/EmailDomainPage.js';
+
+
+export interface BusinessInboxEmailDomainsConfigureSesParams {
+
+    did: string;
+
+    body: ConfigureSESDomain;
+
+}
 
 
 export interface BusinessInboxEmailDomainsCreateParams {
@@ -42,6 +52,25 @@ export interface BusinessInboxEmailDomainsVerifyParams {
 
 
 export class BusinessInboxEmailDomainsApi extends Resource {
+    configureSes(params: BusinessInboxEmailDomainsConfigureSesParams, options?: RequestOptions): Promise<EmailDomain> {
+        return this.transport.request({
+            operationId: 'InboxEmailDomainsConfigureSes',
+            method: 'POST',
+            path: '/api/v1/businesses/{id}/email-domains/{did}/ses',
+            pathParams: { ...this.scope, 'did': String(params.did),  },
+            query: [],
+            headers: {  },
+            authenticated: true,
+            audience: 'management',
+            body: params.body,
+            bodySchema: {"$ref":"#/components/schemas/ConfigureSESDomain"},
+            contentType: 'application/json',
+
+            response: 'json',
+            responseSchema: {"$ref":"#/components/schemas/EmailDomain"},
+            decode: (text: string) => decodeJSON<EmailDomain>(text, {"$ref":"#/components/schemas/EmailDomain"}),
+        }, options);
+    }
     create(params: BusinessInboxEmailDomainsCreateParams, options?: RequestOptions): Promise<EmailDomain> {
         return this.transport.request({
             operationId: 'InboxEmailDomainsCreate',

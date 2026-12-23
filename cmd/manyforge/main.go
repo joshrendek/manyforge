@@ -295,6 +295,7 @@ func main() {
 	feedbackPublicH.InstanceOrigin = cfg.PublicBaseURL
 
 	mailingSetupH := mailing.NewSetupHandler(mailing.SetupConfig{
+		ManagedSES:           cfg.ManagedSES.Region != "",
 		OutboundMailDisabled: cfg.OutboundMailDisabled,
 		MailingKeyConfigured: len(cfg.MailingMasterKey) > 0,
 		PublicBaseURL:        cfg.PublicBaseURL,
@@ -771,6 +772,10 @@ func main() {
 	// pre-signed URL without the API key and ingests it through inboxSvc. That URL
 	// is provider-supplied, so it is fetched with an SSRF-guarded client.
 	if mailingWebhookH != nil {
+		if err := wireManagedSES(ctx, cfg, mailingSvc, mailingWebhookH, identitySvc, inboxSvc, logger); err != nil {
+			logger.Error("Cannot initialize managed SES.")
+			os.Exit(1)
+		}
 		mailingWebhookH.Inbound = inboxSvc
 		mailingWebhookH.ResendHTTPClient = &http.Client{Timeout: 30 * time.Second}
 		mailingWebhookH.RawDownloadClient = netsafe.NewClient(60 * time.Second)
@@ -807,7 +812,8 @@ func main() {
 			os.Exit(1)
 		}
 		factory := &mailprovider.Factory{
-			DB: database, DKIMSealer: dkimSealer,
+			ManagedSES: mailingSvc.ManagedSES,
+			DB:         database, DKIMSealer: dkimSealer,
 			Disabled:   cfg.OutboundMailDisabled,
 			HTTPClient: &http.Client{Timeout: 30 * time.Second},
 		}
@@ -855,6 +861,9 @@ func main() {
 	// that business's profile. Assign only a non-nil service (no typed-nil interface).
 	if mailingSvc != nil {
 		sendSub.ProfileSender = mailingSvc
+		if mailingSvc.ManagedSES != nil {
+			sendSub.ManagedSender = mailingSvc.ManagedSES
+		}
 	}
 	if cfg.OutboundProvider == "smtp" {
 		sendSub.Sealer = dkimSealer
@@ -869,6 +878,9 @@ func main() {
 	}
 	if mailingSvc != nil {
 		adminNotify.ProfileSender = mailingSvc
+		if mailingSvc.ManagedSES != nil {
+			adminNotify.ManagedSender = mailingSvc.ManagedSES
+		}
 	}
 	eventBus.Subscribe(events.TopicMessageReceived, adminNotify.Queue)
 	eventBus.Subscribe(events.TopicSupportAdminNotify, adminNotify.Send)
@@ -924,6 +936,9 @@ func main() {
 	}
 	if mailingSvc != nil {
 		portalSvc.Mailer = mailingSvc
+		if mailingSvc.ManagedSES != nil {
+			portalSvc.ManagedSender = mailingSvc.ManagedSES
+		}
 	}
 	portalH := ticketing.NewPortalHandler(portalSvc, trusted)
 	cloudflareSources := parseSourceCIDRs(cfg.CloudflareSourceCIDR, "Cloudflare source", logger)

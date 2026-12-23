@@ -37,11 +37,13 @@ type ResendInboundReceiver interface {
 // WebhookHandler accepts provider-authenticated, principal-less delivery events.
 // Every database read and write goes through a search-path-pinned SECURITY DEFINER.
 type WebhookHandler struct {
-	DB     *appdb.DB
-	Sealer *crypto.Sealer
-	Logger *slog.Logger
-	SNS    *snsverify.Verifier
-	Now    func() time.Time
+	ManagedInbound *ManagedInboundHandler
+	ManagedTopic   string
+	DB             *appdb.DB
+	Sealer         *crypto.Sealer
+	Logger         *slog.Logger
+	SNS            *snsverify.Verifier
+	Now            func() time.Time
 
 	// Spec 017 inbound support mail (email.received). Inbound nil => email.received
 	// answers 503 so Resend retries until the deployment is wired.
@@ -73,10 +75,19 @@ func NewWebhookHandler(database *appdb.DB, sealer *crypto.Sealer, logger *slog.L
 // SECREVIEW-M1); the per-profile budget is applied in-handler after verification.
 func (h *WebhookHandler) PublicRoutes(r chi.Router) {
 	r.Post("/inbound/mailing/{profileID}/ses", h.handleSES)
+	r.Post("/inbound/managed-ses/feedback", h.handleManagedFeedback)
+	r.Post("/inbound/managed-ses/receipt", func(w http.ResponseWriter, r *http.Request) {
+		if h.ManagedInbound == nil {
+			h.unauthorized(w)
+			return
+		}
+		h.ManagedInbound.ServeHTTP(w, r)
+	})
 	r.Post("/inbound/mailing/{profileID}/resend", h.handleResend)
 }
 
 type webhookContext struct {
+	managedSES          bool
 	profileID           uuid.UUID
 	businessID          uuid.UUID
 	provider            string
@@ -132,10 +143,10 @@ func (h *WebhookHandler) loadContext(ctx context.Context, profileID uuid.UUID) (
 	err := h.DB.WithTx(ctx, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `
 			SELECT profile_id, business_id, provider, credential_sealed, sns_topic_arn,
-			       ses_region, ses_configuration_set, feedback_status, updated_at
+			       ses_region, ses_configuration_set, feedback_status, updated_at, provider='ses' AND secret_ref IS NULL
 			FROM mailing_webhook_context($1)`, profileID).Scan(
 			&out.profileID, &out.businessID, &out.provider, &out.credentialSealed, &out.snsTopicARN,
-			&out.sesRegion, &out.sesConfigurationSet, &out.feedbackStatus, &out.updatedAt,
+			&out.sesRegion, &out.sesConfigurationSet, &out.feedbackStatus, &out.updatedAt, &out.managedSES,
 		)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errWebhookUnauthorized

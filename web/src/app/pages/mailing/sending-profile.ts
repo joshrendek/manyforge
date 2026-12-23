@@ -67,10 +67,8 @@ import { ToastService } from '../../ui/toast/toast.service';
           <h2 id="instance-heading">1. Instance readiness</h2>
           <p class="mf-hint">
             Checks apply to
-            {{
-              mode === 'relay' ? 'ManyForge relay' : mode === 'resend' ? 'Resend' : 'Amazon SES'
-            }}. Only an administrator can change deployment settings. Choose a provider in the next
-            stage to update the requirements.
+            {{ providerLabels[mode] }}. Only an administrator can change deployment settings. Choose
+            a provider in the next stage to update the requirements.
           </p>
           @if (setupError()) {
             <p class="mf-err" role="alert">{{ setupError() }}</p>
@@ -152,7 +150,29 @@ import { ToastService } from '../../ui/toast/toast.service';
                   />
                   <span><b>Amazon SES</b><small>Send through your AWS SES account.</small></span>
                 </label>
+                @if (setup()?.managed_ses || mode === 'managed_ses' || profile()?.managed_ses) {
+                  <label class="mode-option">
+                    <input
+                      type="radio"
+                      name="mode"
+                      value="managed_ses"
+                      data-testid="sending-mode-managed-ses"
+                      [(ngModel)]="mode"
+                      (ngModelChange)="modeChanged()"
+                    />
+                    <span
+                      ><b>Managed Amazon SES</b
+                      ><small>Use the AWS account that your administrator manages.</small></span
+                    >
+                  </label>
+                }
               </fieldset>
+              @if (mode === 'managed_ses') {
+                <p class="mf-hint" data-testid="sending-managed-ses-fields">
+                  ManyForge supplies the AWS credentials and handles delivery feedback. Enter a
+                  sender on a domain connected to managed SES in stage 3.
+                </p>
+              }
               @if (mode === 'relay') {
                 <p class="mf-hint">
                   No provider credentials are needed here. Your administrator maintains the SMTP
@@ -449,6 +469,38 @@ import { ToastService } from '../../ui/toast/toast.service';
                 <a href="https://resend.com/domains" target="_blank" rel="noopener noreferrer"
                   >Open Resend domains</a
                 >
+              } @else if (mode === 'managed_ses') {
+                <div class="provider-card" data-testid="sending-managed-domains">
+                  <h2>Managed sending domains</h2>
+                  <p class="mf-hint">Use a From address on a domain verified for managed SES.</p>
+                  @for (domain of managedDomains(); track domain.id) {
+                    <span>{{ domain.domain }}</span>
+                  } @empty {
+                    @if (!domainsLoading() && !domainError()) {
+                      <span class="mf-hint"
+                        >Connect a domain to managed SES in Inbox settings first.</span
+                      >
+                    }
+                  }
+                  @if (domainError()) {
+                    <p class="mf-err" role="alert">{{ domainError() }}</p>
+                  }
+                  <div class="stored-row">
+                    <a
+                      class="mf-btn mf-btn-ghost"
+                      [routerLink]="['/support', businessId(), 'settings', 'inbox']"
+                      >Manage domains in Inbox settings</a
+                    >
+                    <button
+                      type="button"
+                      class="mf-btn mf-btn-ghost"
+                      [disabled]="domainsLoading()"
+                      (click)="refreshDomains()"
+                    >
+                      {{ domainsLoading() ? 'Refreshing…' : 'Refresh domains' }}
+                    </button>
+                  </div>
+                </div>
               } @else {
                 <p class="mf-hint">
                   In the SES console for your selected region, verify the From identity and publish
@@ -475,6 +527,11 @@ import { ToastService } from '../../ui/toast/toast.service';
                 Verification checks your sender domain and automatically creates a webhook for
                 delivery, bounce, and complaint events. Allow the API key to manage webhooks and
                 make sure this instance’s public URL is reachable.
+              </p>
+            } @else if (mode === 'managed_ses') {
+              <p>
+                ManyForge verifies the sending domain and the shared delivery feedback
+                configuration. If feedback stays pending, contact your administrator.
               </p>
             } @else if (mode === 'ses') {
               <p>
@@ -575,6 +632,14 @@ import { ToastService } from '../../ui/toast/toast.service';
               {{ verifying() ? 'Verifying…' : 'Verify provider and feedback' }}
             </button>
           </section>
+          @if (profile()?.mode === 'resend' && mode !== 'resend') {
+            <p class="postal-warning" role="alert" data-testid="resend-switch-warning">
+              Saving a new provider removes the Resend webhook. If you use Resend for support,
+              switch your support sender and receiving route in
+              <a [routerLink]="['/support', businessId(), 'settings', 'inbox']">Inbox settings</a>
+              first. Keep Resend active until the old DNS records expire.
+            </p>
+          }
           @if (hasUnsavedChanges()) {
             <p class="postal-warning" data-testid="sending-unsaved">
               You have unsaved changes. Save the profile before verifying or sending a test.
@@ -736,7 +801,7 @@ import { ToastService } from '../../ui/toast/toast.service';
         border: 1px solid var(--mf-border);
         border-radius: var(--mf-radius);
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
         gap: 12px;
         padding: 14px;
       }
@@ -853,7 +918,13 @@ export class MailingSendingProfileComponent implements OnInit {
   testAccepted = signal(false);
   private profileLoaded = false;
 
-  mode: MailingSendingMode = 'relay';
+  readonly providerLabels = {
+    relay: 'ManyForge relay',
+    resend: 'Resend',
+    ses: 'Amazon SES',
+    managed_ses: 'Managed Amazon SES',
+  };
+  mode: MailingSendingMode | 'managed_ses' = 'relay';
   fromEmail = '';
   fromName = '';
   replyTo = '';
@@ -919,9 +990,22 @@ export class MailingSendingProfileComponent implements OnInit {
     return this.domains().filter((domain) => domain.verification === 'verified');
   }
 
+  managedDomains(): EmailDomain[] {
+    return this.verifiedDomains().filter((domain) => domain.managed_ses?.status === 'verified');
+  }
+
+  private providerMode(): MailingSendingMode {
+    return this.mode === 'managed_ses' ? 'ses' : this.mode;
+  }
+
   credentialsStoredForMode(): boolean {
     const profile = this.profile();
-    return !!profile?.has_credentials && profile.mode === this.mode && !this.replaceCredentials();
+    return (
+      !!profile?.has_credentials &&
+      !profile.managed_ses &&
+      profile.mode === this.mode &&
+      !this.replaceCredentials()
+    );
   }
 
   modeChanged(): void {
@@ -937,7 +1021,9 @@ export class MailingSendingProfileComponent implements OnInit {
   }
 
   applicableChecks(): MailingSetupCheck[] {
-    return this.setup()?.checks.filter((check) => check.required_for.includes(this.mode)) ?? [];
+    return (
+      this.setup()?.checks.filter((check) => check.required_for.includes(this.providerMode())) ?? []
+    );
   }
 
   mailingKeyReady(): boolean {
@@ -952,6 +1038,8 @@ export class MailingSendingProfileComponent implements OnInit {
     if (this.setupLoading()) return 'Instance readiness checks are running.';
     if (!this.setup() || !this.applicableChecks().length)
       return 'Instance readiness is unknown. Refresh checks in stage 1.';
+    if (this.mode === 'managed_ses' && !this.setup()?.managed_ses)
+      return 'Managed SES is unavailable. Ask your administrator to enable it.';
     const blocked = this.applicableChecks().filter((check) => check.status !== 'ready');
     return blocked.length
       ? `Administrator action required: ${blocked.map((check) => check.label).join(', ')}. See stage 1 for instructions.`
@@ -976,7 +1064,8 @@ export class MailingSendingProfileComponent implements OnInit {
         this.mode !== 'relay'
       );
     return (
-      this.mode !== saved.mode ||
+      this.providerMode() !== saved.mode ||
+      (this.mode === 'managed_ses') !== !!saved.managed_ses ||
       this.fromName.trim() !== saved.from_name ||
       this.fromEmail.trim() !== saved.from_email ||
       this.replyTo.trim() !== (saved.reply_to ?? '') ||
@@ -1077,6 +1166,7 @@ export class MailingSendingProfileComponent implements OnInit {
     if (!this.mailingKeyReady() || !this.profileLoaded || this.loading()) return false;
     if (!this.fromEmail.trim() || !this.fromName.trim()) return false;
     if (this.mode === 'relay') return !!this.emailDomainId;
+    if (this.mode === 'managed_ses') return !!this.setup()?.managed_ses;
     if (this.mode === 'resend') {
       return this.credentialsStoredForMode() || !!this.resendApiKey.trim();
     }
@@ -1090,12 +1180,13 @@ export class MailingSendingProfileComponent implements OnInit {
   save(): void {
     if (!this.canSave() || !this.hasUnsavedChanges() || this.busy()) return;
     const body: MailingSendingProfileInput = {
-      mode: this.mode,
+      mode: this.providerMode(),
       from_email: this.fromEmail.trim(),
       from_name: this.fromName.trim(),
       reply_to: this.replyTo.trim() || null,
       postal_address: this.postalAddress.trim() || null,
     };
+    if (this.mode === 'managed_ses') body.managed_ses = true;
     if (this.mode === 'relay') body.email_domain_id = this.emailDomainId;
     if (this.mode === 'resend' && !this.credentialsStoredForMode()) {
       body.resend = {
@@ -1232,15 +1323,15 @@ export class MailingSendingProfileComponent implements OnInit {
   private applyProfile(profile: MailingSendingProfile): void {
     this.testAccepted.set(false);
     this.profile.set(profile);
-    this.mode = profile.mode;
+    this.mode = profile.managed_ses ? 'managed_ses' : profile.mode;
     this.fromEmail = profile.from_email;
     this.fromName = profile.from_name;
     this.replyTo = profile.reply_to ?? '';
     this.postalAddress = profile.postal_address ?? '';
     this.emailDomainId = profile.email_domain_id ?? '';
-    this.sesRegion = profile.ses_region ?? '';
-    this.sesConfigurationSet = profile.ses_configuration_set ?? '';
-    this.snsTopicArn = profile.sns_topic_arn ?? '';
+    this.sesRegion = profile.managed_ses ? '' : (profile.ses_region ?? '');
+    this.sesConfigurationSet = profile.managed_ses ? '' : (profile.ses_configuration_set ?? '');
+    this.snsTopicArn = profile.managed_ses ? '' : (profile.sns_topic_arn ?? '');
     this.resendApiKey = '';
     this.sesAccessKeyId = '';
     this.sesSecretAccessKey = '';

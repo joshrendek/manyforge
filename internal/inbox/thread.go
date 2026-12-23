@@ -1,11 +1,14 @@
 package inbox
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/manyforge/manyforge/internal/ticketing"
 )
@@ -64,4 +67,28 @@ func resolveMessageID(parsed *ParsedEmail, tenantRootID uuid.UUID, sender string
 	}, "\x00")
 	_, _ = h.Write([]byte(stable))
 	return "synthetic-" + hex.EncodeToString(h.Sum(nil)[:16]) + "@synthetic.manyforge.invalid"
+}
+
+// SES rewrites the outbound Message-ID. Add the corresponding local IDs to
+// the header match even if the reply arrived over a different transport.
+// Keep the original references intact for other recipients of this message.
+func threadReferences(ctx context.Context, tx pgx.Tx, r route, parsed *ParsedEmail) ([]string, error) {
+	var candidates []string
+	add := func(id string) {
+		// Keep the lookup bounded even on long or malformed References chains.
+		if len(candidates) < 50 && len(id) <= 512 && strings.Contains(strings.ToLower(id), "amazonses.") {
+			candidates = append(candidates, id)
+		}
+	}
+	add(parsed.InReplyTo)
+	for i := len(parsed.References) - 1; i >= 0; i-- {
+		add(parsed.References[i])
+	}
+	if len(candidates) == 0 {
+		return parsed.References, nil
+	}
+	var aliases []string
+	err := tx.QueryRow(ctx, "SELECT support_ses_thread_refs($1,$2,$3)",
+		r.businessID, r.tenantRootID, candidates).Scan(&aliases)
+	return append(slices.Clone(parsed.References), aliases...), err
 }

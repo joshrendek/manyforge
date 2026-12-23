@@ -219,3 +219,56 @@ test('dropped attachments are listed with why they were not stored, and DMARC no
   await expect(dmarc).toHaveClass(/\bnone\b/);
   await expect(dmarc).toHaveAttribute('title', /no DMARC policy/);
 });
+
+test('sets up managed SES alongside Resend before switching support replies', async ({ page }) => {
+  await installBase(page);
+  const domains = `**/api/v1/businesses/${BIZ_ID}/email-domains`;
+  const managed = {
+    status: 'unconfigured',
+    region: 'us-west-2',
+    receiving: false,
+    records: [] as { name: string; type: string; value: string }[],
+  };
+  const domain = {
+    ...resendDomain,
+    verification: 'verified',
+    support_provider: 'legacy',
+    managed_ses: managed,
+  };
+  const actions: string[] = [];
+  await page.route(domains, (route) => route.fulfill({ json: { items: [domain] } }));
+  await page.route(`${domains}/${domain.id}/ses`, (route) => {
+    const { action } = route.request().postDataJSON();
+    actions.push(action);
+    if (action === 'provision') {
+      managed.status = 'pending';
+      managed.records = [
+        { type: 'CNAME', name: 'token._domainkey.' + domain.domain, value: 'token.dkim.example' },
+        { type: 'MX', name: domain.domain, value: '10 inbound-smtp.us-west-2.amazonaws.com' },
+      ];
+    }
+    if (action === 'refresh') managed.status = 'verified';
+    if (action === 'enable_receiving') managed.receiving = true;
+    if (action === 'use_managed') domain.support_provider = 'managed_ses';
+    return route.fulfill({ json: domain });
+  });
+  await page.route(`**/api/v1/businesses/${BIZ_ID}/inbound-addresses`, (route) =>
+    route.fulfill({ json: { items: [] } }),
+  );
+
+  await page.goto(`/support/${BIZ_ID}/settings/inbox`);
+  const sender = page.getByTestId('support-provider');
+  await page.getByTestId('ses-provision').click();
+  await expect(page.getByTestId('ses-dkim')).toContainText('token.dkim.example');
+  await expect(page.getByTestId('ses-mx')).toContainText('inbound-smtp.us-west-2');
+  await page.getByTestId('ses-provision').click();
+  await page.getByTestId('ses-receiving').click();
+  await expect(page.getByTestId('ses-receiving-status')).toHaveText('Enabled');
+  await expect(sender).toHaveValue('legacy');
+  await sender.selectOption('managed_ses');
+  await page.getByTestId('support-provider-save').click();
+  await expect(page.getByTestId('support-provider-save')).toBeDisabled();
+  await expect(sender).toBeEnabled();
+  await expect(sender).toHaveValue('managed_ses');
+  expect(actions).toEqual(['provision', 'refresh', 'enable_receiving', 'use_managed']);
+});

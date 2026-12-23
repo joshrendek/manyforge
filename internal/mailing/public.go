@@ -252,6 +252,7 @@ func (s *Service) resolveConfirmationProfile(
 	profile.provider.EmailDomainID = emailDomainID
 	profile.provider.SESRegion = stringValue(sesRegion)
 	profile.provider.SESConfigurationSet = stringValue(sesConfig)
+	profile.provider.ManagedSES = mode == "ses" && secretRef == nil
 	if secretRef != nil {
 		if sealed == nil || s.Sealer == nil {
 			return workerProfile{}, false, errors.New("mailing profile credential is unavailable")

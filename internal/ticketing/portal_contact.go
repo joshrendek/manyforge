@@ -45,7 +45,7 @@ func (s *PortalService) SendContactVerification(ctx context.Context, p PortalSco
 	if err != nil {
 		return err
 	}
-	if s.Mailer == nil {
+	if s.Mailer == nil && s.ManagedSender == nil {
 		return ErrPortalUnavailable
 	}
 	codeNumber, err := rand.Int(rand.Reader, big.NewInt(100000000))
@@ -54,8 +54,7 @@ func (s *PortalService) SendContactVerification(ctx context.Context, p PortalSco
 	}
 	code := fmt.Sprintf("%08d", codeNumber.Int64())
 	nonce := uuid.New()
-	var profile uuid.UUID
-	var from, inbound string
+	var sender notify.SupportIdentity
 	// Commit the allowance before provider I/O. Cancellation, ambiguous delivery,
 	// or a failed final commit must never roll the send budget back.
 	err = s.withScope(ctx, p, func(tx pgx.Tx) error {
@@ -75,7 +74,7 @@ func (s *PortalService) SendContactVerification(ctx context.Context, p PortalSco
 			return ErrPortalRate
 		}
 		var err error
-		profile, from, inbound, err = portalSender(ctx, tx, p)
+		sender, err = s.portalSender(ctx, tx, p)
 		if err != nil {
 			return err
 		}
@@ -87,17 +86,23 @@ func (s *PortalService) SendContactVerification(ctx context.Context, p PortalSco
 	}
 	mailCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	if err := s.Mailer.SendSupportReply(mailCtx, profile, notify.Mail{From: from, To: canonical, Subject: "Verify your support contact email", BodyText: "Your support contact verification code is " + code + ". It expires in 10 minutes. If you did not request this, ignore this email.", MessageID: nonce.String() + "@" + strings.SplitN(from, "@", 2)[1], ReplyTo: inbound}); err != nil {
+	if _, err := sender.Send(mailCtx, s.Mailer, s.ManagedSender, notify.Mail{
+		To:        canonical,
+		Subject:   "Verify your support contact email",
+		BodyText:  "Your support contact verification code is " + code + ". It expires in 10 minutes. If you did not request this, ignore this email.",
+		MessageID: nonce.String() + "@" + strings.SplitN(sender.From(), "@", 2)[1],
+		ReplyTo:   sender.Inbound(),
+	}); err != nil {
 		return ErrPortalUnavailable
 	}
 	// Revalidate authority and the exact sender after delivery. Preserve the old
 	// pending proof unless this accepted send is still the latest reservation.
 	return s.withScope(ctx, p, func(tx pgx.Tx) error {
-		currentProfile, currentFrom, currentInbound, err := portalSender(ctx, tx, p)
+		current, err := s.portalSender(ctx, tx, p)
 		if err != nil {
 			return err
 		}
-		if currentProfile != profile || currentFrom != from || currentInbound != inbound {
+		if current != sender {
 			return ErrPortalUnavailable
 		}
 		tag, err := tx.Exec(ctx, `UPDATE support_portal_contact SET pending_email=$4,challenge_hash=$5,challenge_nonce=$6,challenge_key_id=$7,challenge_expires_at=clock_timestamp()+interval '10 minutes',attempts=0 WHERE business_id=$1 AND tenant_root_id=$2 AND external_id=$3 AND send_nonce=$6`, p.BusinessID, p.TenantRootID, p.ExternalID, canonical, portalChallengeHash(p.token, p.ExternalID, canonical, nonce, code), nonce, p.KeyID)
@@ -111,21 +116,12 @@ func (s *PortalService) SendContactVerification(ctx context.Context, p PortalSco
 	})
 }
 
-func portalSender(ctx context.Context, tx pgx.Tx, p PortalScope) (uuid.UUID, string, string, error) {
-	var profile uuid.UUID
-	var from, status, inbound string
-	if err := tx.QueryRow(ctx, `SELECT profile_id,from_address,profile_status,inbound_address FROM get_resend_support_identity($1,$2)`, p.BusinessID, p.TenantRootID).Scan(&profile, &from, &status, &inbound); err != nil {
-		return uuid.Nil, "", "", ErrPortalUnavailable
+func (s *PortalService) portalSender(ctx context.Context, tx pgx.Tx, p PortalScope) (notify.SupportIdentity, error) {
+	id, found, err := notify.LookupSupportIdentity(ctx, tx, p.BusinessID, p.TenantRootID)
+	if err != nil || !found || !id.Available(s.Mailer, s.ManagedSender) || !validSendAs(id.From()) || !validSendAs(id.Inbound()) {
+		return notify.SupportIdentity{}, ErrPortalUnavailable
 	}
-	if status != "verified" || !validSendAs(from) || !validSendAs(inbound) {
-		return uuid.Nil, "", "", ErrPortalUnavailable
-	}
-	var locked bool
-	err := tx.QueryRow(ctx, `SELECT true FROM mailing_sending_profile mp JOIN inbound_address ia ON ia.business_id=mp.business_id AND ia.tenant_root_id=mp.tenant_root_id JOIN email_domain ed ON ed.id=ia.email_domain_id AND ed.business_id=mp.business_id AND ed.tenant_root_id=mp.tenant_root_id WHERE mp.id=$1 AND mp.business_id=$2 AND mp.tenant_root_id=$3 AND mp.mode='resend' AND mp.status='verified' AND ia.address::text=$4 AND ia.kind='custom' AND ed.verified_at IS NOT NULL AND ed.mode='provider_route' AND (CASE WHEN ia.send_as IS NOT NULL AND lower(split_part(mp.from_email::text,'@',2))=lower(split_part(ia.send_as::text,'@',2)) THEN ia.send_as ELSE ia.address END)::text=$5 FOR SHARE OF mp,ia,ed`, profile, p.BusinessID, p.TenantRootID, inbound, from).Scan(&locked)
-	if err != nil {
-		return uuid.Nil, "", "", ErrPortalUnavailable
-	}
-	return profile, from, inbound, nil
+	return id, nil
 }
 
 func (s *PortalService) VerifyContact(ctx context.Context, p PortalScope, code string) error {

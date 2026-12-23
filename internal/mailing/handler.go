@@ -50,6 +50,7 @@ func (h *Handler) WriteRoutes(r chi.Router) {
 	r.Post("/businesses/{id}/mailing/lists/{lid}/keys", h.createKey)
 	r.Delete("/businesses/{id}/mailing/lists/{lid}/keys/{kid}", h.revokeKey)
 	r.Put("/businesses/{id}/mailing/sending-profile", h.putProfile)
+	r.Put("/businesses/{id}/mailing/sending-profile/managed-ses", h.putManagedSESProfile)
 	r.Delete("/businesses/{id}/mailing/sending-profile", h.deleteProfile)
 	r.Put("/businesses/{id}/mailing/brand", h.putBrand)
 	r.Delete("/businesses/{id}/mailing/brand", h.deleteBrand)
@@ -135,6 +136,7 @@ type createListKeyResp struct {
 	Secret string `json:"secret,omitempty"`
 }
 type profileBody struct {
+	ManagedSES          bool               `json:"-"`
 	Mode                string             `json:"mode"`
 	FromEmail           string             `json:"from_email"`
 	FromName            string             `json:"from_name"`
@@ -491,6 +493,24 @@ func (h *Handler) getProfile(w http.ResponseWriter, r *http.Request) {
 	v, err := h.svc.GetSendingProfile(r.Context(), pid, ids[0])
 	write(w, r, http.StatusOK, v, err)
 }
+func (h *Handler) putManagedSESProfile(w http.ResponseWriter, r *http.Request) {
+	pid, ids, ok := requestIDs(w, r, "id")
+	if !ok {
+		return
+	}
+	var b struct {
+		FromEmail     string  `json:"from_email"`
+		FromName      string  `json:"from_name"`
+		ReplyTo       *string `json:"reply_to"`
+		PostalAddress *string `json:"postal_address"`
+	}
+	if !httpx.DecodeJSON(w, r, &b) {
+		return
+	}
+	v, err := h.svc.PutSendingProfile(r.Context(), pid, ids[0], SendingProfileInput{Mode: "ses", ManagedSES: true, FromEmail: b.FromEmail, FromName: b.FromName, ReplyTo: b.ReplyTo, PostalAddress: b.PostalAddress})
+	write(w, r, http.StatusOK, v, err)
+}
+
 func (h *Handler) putProfile(w http.ResponseWriter, r *http.Request) {
 	pid, ids, ok := requestIDs(w, r, "id")
 	if !ok {

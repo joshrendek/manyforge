@@ -231,6 +231,14 @@
   {
     "audience": "management",
     "businessParam": "id",
+    "method": "configureSes",
+    "operationId": "InboxEmailDomainsConfigureSes",
+    "pagination": null,
+    "resource": "inbox.emailDomains"
+  },
+  {
+    "audience": "management",
+    "businessParam": "id",
     "method": "create",
     "operationId": "InboxEmailDomainsCreate",
     "pagination": null,
@@ -1943,6 +1951,14 @@
     "businessParam": "id",
     "method": "replace",
     "operationId": "putMailingSendingProfile",
+    "pagination": null,
+    "resource": "mailing.sendingProfile"
+  },
+  {
+    "audience": "management",
+    "businessParam": "id",
+    "method": "replaceManagedSes",
+    "operationId": "putManagedSESSendingProfile",
     "pagination": null,
     "resource": "mailing.sendingProfile"
   },

@@ -132,6 +132,13 @@ func (s *Service) Ingest(ctx context.Context, msg RawMessage) (IngestResult, err
 		s.logger.WarnContext(ctx, "inbox: parse degraded", "provider", msg.Provider)
 	}
 
+	// Only Resend can use an Authentication-Results header from a known hop.
+	// Managed SES passes its signed verdicts directly to ingestParsed.
+	auth := trustedAuthResults(parsed.AuthenticationResults, s.trustedAuthservFor(msg.Provider))
+	return s.ingestParsed(ctx, msg, parsed, auth)
+}
+
+func (s *Service) ingestParsed(ctx context.Context, msg RawMessage, parsed *ParsedEmail, auth AuthResults) (IngestResult, error) {
 	// MIME-sniff every attachment FIRST, before any DB or blob write. A disallowed
 	// or lying part is dropped (never stored) and recorded; the message still
 	// ingests (FR-007, spec 017 R15).
@@ -155,7 +162,12 @@ func (s *Service) Ingest(ctx context.Context, msg RawMessage) (IngestResult, err
 	txErr := s.db.WithTx(ctx, func(tx pgx.Tx) error {
 		var r route
 		var err error
-		if msg.RestrictToBusiness != uuid.Nil {
+		if msg.Provider == "ses" {
+			r, err = resolveSESRecipient(ctx, tx, normalizedAddr, msg.ReceivedAt)
+			if err == nil && r.businessID != msg.RestrictToBusiness {
+				return errNoRoute
+			}
+		} else if msg.RestrictToBusiness != uuid.Nil {
 			r, err = resolveRecipientForBusiness(ctx, tx, msg.RestrictToBusiness, normalizedAddr)
 		} else {
 			r, err = resolveRecipient(ctx, tx, normalizedAddr)
@@ -180,9 +192,6 @@ func (s *Service) Ingest(ctx context.Context, msg RawMessage) (IngestResult, err
 			return err
 		}
 
-		// SECREVIEW-M6: only the trusted receiving hop's verdicts are stored; a
-		// sender-supplied header yields unknown, never a forged "pass".
-		auth := trustedAuthResults(parsed.AuthenticationResults, s.trustedAuthservFor(msg.Provider))
 		authResults, err := json.Marshal(map[string]string{
 			"spf":   auth.SPF,
 			"dkim":  auth.DKIM,
@@ -212,6 +221,11 @@ func (s *Service) Ingest(ctx context.Context, msg RawMessage) (IngestResult, err
 			hintArg = &h
 		}
 
+		references, err := threadReferences(ctx, tx, r, parsed)
+		if err != nil {
+			return fmt.Errorf("inbox: resolve SES thread references: %w", err)
+		}
+
 		var out IngestResult
 		// Nullable holders: a suppressed auto-reply (FR-018) returns NULL ticket/message.
 		var scTicket, scMessage pgtype.UUID
@@ -228,7 +242,7 @@ func (s *Service) Ingest(ctx context.Context, msg RawMessage) (IngestResult, err
 			parsed.Subject,               // $6  p_subject
 			messageID,                    // $7  p_message_id
 			nilIfEmpty(parsed.InReplyTo), // $8  p_in_reply_to
-			parsed.References,            // $9  p_references (text[])
+			references,                   // $9  p_references (text[])
 			parsed.TextBody,              // $10 p_body_text
 			nilIfEmpty(parsed.HTMLBody),  // $11 p_body_html
 			authResults,                  // $12 p_auth_results (jsonb)
