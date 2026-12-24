@@ -55,6 +55,17 @@ func (*managedClient) GetConfigurationSetEventDestinations(context.Context, *ses
 	return &sesv2.GetConfigurationSetEventDestinationsOutput{EventDestinations: []types.EventDestination{{Enabled: true, SnsDestination: &types.SnsDestination{TopicArn: aws.String(managedTopic)}, MatchingEventTypes: []types.EventType{types.EventTypeBounce, types.EventTypeComplaint}}}}, nil
 }
 
+func managedCampaignService(t *testing.T, ctx context.Context, tdb *testdb.TestDB) (mailingSeed, *mailing.Service, *managedClient) {
+	t.Helper()
+	seed := seedMailingTenant(ctx, t, tdb)
+	svc, _ := campaignService(t, ctx, tdb, seed)
+	client := &managedClient{}
+	svc.ManagedSES = &provider.ManagedSES{DB: tdb.App, Client: client, Identity: client, Region: "us-east-1", ConfigurationSet: "managed", TopicARN: managedTopic, AccountRate: 10, BusinessRate: 5}
+	factory := &provider.Factory{ManagedSES: svc.ManagedSES}
+	svc.Providers = provider.NewCache(factory.Build, time.Minute)
+	return seed, svc, client
+}
+
 func TestManagedSESCampaignAndFeedback(t *testing.T) {
 	ctx := context.Background()
 	tdb, err := testdb.Start(ctx)
@@ -62,12 +73,7 @@ func TestManagedSESCampaignAndFeedback(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer tdb.Close(ctx)
-	seed := seedMailingTenant(ctx, t, tdb)
-	svc, _ := campaignService(t, ctx, tdb, seed)
-	client := &managedClient{}
-	svc.ManagedSES = &provider.ManagedSES{DB: tdb.App, Client: client, Identity: client, Region: "us-east-1", ConfigurationSet: "managed", TopicARN: managedTopic, AccountRate: 10, BusinessRate: 5}
-	factory := &provider.Factory{ManagedSES: svc.ManagedSES}
-	svc.Providers = provider.NewCache(factory.Build, time.Minute)
+	seed, svc, client := managedCampaignService(t, ctx, tdb)
 	input := mailing.SendingProfileInput{Mode: "ses", ManagedSES: true, FromEmail: "test@example.test", FromName: "Test"}
 	put := func() (mailing.SendingProfile, error) {
 		return svc.PutSendingProfile(ctx, seed.principalID, seed.businessID, input)
@@ -238,5 +244,67 @@ func TestManagedSESResendOverlap(t *testing.T) {
 	}
 	if code := rh.post(t, "overlap", rh.key); code != http.StatusOK || rh.recorded(t, "overlap") != 1 {
 		t.Fatalf("Resend callback during overlap: %d", code)
+	}
+}
+
+func TestManagedSESWorkerReleasesThrottledDelivery(t *testing.T) {
+	ctx := context.Background()
+	tdb, err := testdb.Start(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tdb.Close(ctx)
+	seed, svc, client := managedCampaignService(t, ctx, tdb)
+	if _, err := tdb.Super.Exec(ctx, `INSERT INTO email_domain(id,business_id,tenant_root_id,domain,mode,verify_token,verified_at,ses_region,ses_ready_at) VALUES(gen_random_uuid(),$1,$1,'example.test','provider_route','proof',now(),'us-east-1',now())`, seed.businessID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tdb.Super.Exec(ctx, "INSERT INTO managed_ses_topic VALUES($1,true,now())", managedTopic); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.PutSendingProfile(ctx, seed.principalID, seed.businessID, mailing.SendingProfileInput{Mode: "ses", ManagedSES: true, FromEmail: "test@example.test", FromName: "Test"}); err != nil {
+		t.Fatal(err)
+	}
+	if p, err := svc.VerifySendingProfile(ctx, seed.principalID, seed.businessID); err != nil || p.Status != "verified" {
+		t.Fatalf("profile verification: %s, %v", p.Status, err)
+	}
+	list, err := svc.CreateList(ctx, seed.principalID, seed.businessID, mailing.ListInput{Name: "Throttling"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.CreateSubscriber(ctx, seed.principalID, seed.businessID, list.ID, mailing.SubscriberInput{Email: "customer@example.test", SkipConfirmation: true, ConsentSource: "manual"}); err != nil {
+		t.Fatal(err)
+	}
+	campaign, err := svc.CreateCampaign(ctx, seed.principalID, seed.businessID, mailing.CampaignInput{ListID: list.ID, Name: "Throttling", Subject: "Test", BodyMarkdown: "Hello"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.SendCampaign(ctx, seed.principalID, seed.businessID, campaign.ID, nil); err != nil {
+		t.Fatal(err)
+	}
+	// Keep the account budget full until the first tick finishes.
+	if _, err := tdb.Super.Exec(ctx, "INSERT INTO managed_ses_budget VALUES('account','infinity',10)"); err != nil {
+		t.Fatal(err)
+	}
+	worker := mailing.SendWorker{Service: svc}
+	if err := worker.Tick(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var released bool
+	if err := tdb.Super.QueryRow(ctx, `SELECT status='queued' AND attempts=0 AND claim_generation=1
+        AND lease_until IS NULL AND not_before>updated_at FROM mailing_delivery WHERE campaign_id=$1`, campaign.ID).Scan(&released); err != nil || !released || len(client.sent) != 0 {
+		t.Fatalf("released=%v, sends=%d, err=%v", released, len(client.sent), err)
+	}
+	if _, err := tdb.Super.Exec(ctx, "DELETE FROM managed_ses_budget WHERE scope='account'"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tdb.Super.Exec(ctx, "UPDATE mailing_delivery SET not_before=now() WHERE campaign_id=$1", campaign.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := worker.Tick(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var delivered bool
+	if err := tdb.Super.QueryRow(ctx, "SELECT status='sent' AND attempts=1 FROM mailing_delivery WHERE campaign_id=$1", campaign.ID).Scan(&delivered); err != nil || !delivered || len(client.sent) != 1 {
+		t.Fatalf("sent=%v, sends=%d, err=%v", delivered, len(client.sent), err)
 	}
 }
