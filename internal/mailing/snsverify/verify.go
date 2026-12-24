@@ -1,6 +1,6 @@
 // Package snsverify verifies Amazon SNS HTTP messages before mailing webhook
-// handlers trust their contents. Certificate and confirmation URLs are pinned to
-// SNS hosts and fetched through the repository's SSRF-screened HTTP client.
+// handlers trust their contents. SNS URLs and Amazon Trust issuer URLs have separate
+// allowlists. Both use the repository's SSRF-screened HTTP client.
 package snsverify
 
 import (
@@ -283,10 +283,21 @@ func (v *Verifier) signingKey(ctx context.Context, rawURL, expectedTopicARN stri
 	for _, cert := range certs[1:] {
 		intermediates.AddCert(cert)
 	}
-	if _, err := leaf.Verify(x509.VerifyOptions{
+	opts := x509.VerifyOptions{
 		Roots: v.Roots, Intermediates: intermediates,
 		KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageAny}, CurrentTime: now,
-	}); err != nil {
+	}
+	_, err = leaf.Verify(opts)
+	var unknown x509.UnknownAuthorityError
+	if errors.As(err, &unknown) && leaf.VerifyHostname("sns.amazonaws.com") == nil {
+		// Some SNS endpoints return just the signing leaf. A downloaded
+		// issuer can complete the chain but must never become a trust anchor.
+		if issuer := v.amazonIssuer(ctx, leaf); issuer != nil {
+			intermediates.AddCert(issuer)
+			_, err = leaf.Verify(opts)
+		}
+	}
+	if err != nil {
 		v.rememberFailure(expectedTopicARN, rawURL, now)
 		return nil, errors.New("sns: signing certificate is not trusted")
 	}
@@ -314,6 +325,42 @@ func (v *Verifier) signingKey(ctx context.Context, rawURL, expectedTopicARN stri
 	v.cache[rawURL] = cachedKey{key: key, expiresAt: expires}
 	v.mu.Unlock()
 	return key, nil
+}
+
+// Only recognize Amazon Trust's numbered RSA issuers. Never fetch an
+// arbitrary URL from a certificate. Build the HTTPS URL from the issuer ID.
+var issuerPattern = regexp.MustCompile(`^https?://crt[.](r2m[0-9]{2})[.]amazontrust[.]com/(r2m[0-9]{2})[.]cer$`)
+
+func (v *Verifier) amazonIssuer(ctx context.Context, leaf *x509.Certificate) *x509.Certificate {
+	if len(leaf.IssuingCertificateURL) != 1 {
+		return nil
+	}
+	m := issuerPattern.FindStringSubmatch(leaf.IssuingCertificateURL[0])
+	if m == nil || m[1] != m[2] {
+		return nil
+	}
+	issuerURL := "https://crt." + m[1] + ".amazontrust.com/" + m[1] + ".cer"
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, issuerURL, nil)
+	if err != nil {
+		return nil
+	}
+	resp, err := v.client().Do(req)
+	if err != nil {
+		return nil
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return nil
+	}
+	der, err := io.ReadAll(io.LimitReader(resp.Body, maxCertificateBytes+1))
+	if err != nil || len(der) > maxCertificateBytes {
+		return nil
+	}
+	issuer, err := x509.ParseCertificate(der)
+	if err != nil || !issuer.IsCA || leaf.CheckSignatureFrom(issuer) != nil {
+		return nil
+	}
+	return issuer
 }
 
 func (v *Verifier) expireIdleTopicStatesLocked(now time.Time) {

@@ -630,3 +630,103 @@ func response(status int, body []byte) *http.Response {
 		Header: make(http.Header),
 	}
 }
+
+func TestSNSLeafWithMissingIntermediate(t *testing.T) {
+	now := time.Now()
+	rootKey, rootPEM, roots := signingCertificate(t, now)
+	chain, err := parseCertificates(rootPEM)
+	if err != nil {
+		t.Fatal(err)
+	}
+	issue := func(name string, parent *x509.Certificate, parentKey *rsa.PrivateKey, ca bool) (*x509.Certificate, *rsa.PrivateKey) {
+		t.Helper()
+		key, err := rsa.GenerateKey(rand.Reader, 2048)
+		if err != nil {
+			t.Fatal(err)
+		}
+		template := &x509.Certificate{
+			SerialNumber: big.NewInt(parent.SerialNumber.Int64() + 1), Subject: pkix.Name{CommonName: name},
+			NotBefore: now.Add(-time.Hour), NotAfter: now.Add(time.Hour),
+			BasicConstraintsValid: true, IsCA: ca, KeyUsage: x509.KeyUsageDigitalSignature,
+		}
+		if ca {
+			template.KeyUsage |= x509.KeyUsageCertSign
+		} else {
+			template.DNSNames = []string{name}
+			template.IssuingCertificateURL = []string{"http://crt.r2m04.amazontrust.com/r2m04.cer"}
+		}
+		der, err := x509.CreateCertificate(rand.Reader, template, parent, &key.PublicKey, parentKey)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cert, err := x509.ParseCertificate(der)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cert, key
+	}
+	ca, caKey := issue("Test issuer", chain[0], rootKey, true)
+	leaf, key := issue("sns.amazonaws.com", ca, caKey, false)
+	msg := Message{
+		Type: "Notification", MessageID: "test", Message: "{}", TopicARN: "arn:aws:sns:us-east-1:123456789012:feedback",
+		Timestamp: now.UTC().Format(time.RFC3339), SignatureVersion: "2", SigningCertURL: "https://sns.us-east-1.amazonaws.com/SimpleNotificationService-test.pem",
+	}
+	msg.Signature = signMessage(t, key, msg)
+	raw, err := json.Marshal(msg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name   string
+		pool   *x509.CertPool
+		issuer []byte
+		valid  bool
+	}{
+		{"trusted chain", roots, ca.Raw, true},
+		{"untrusted root", x509.NewCertPool(), ca.Raw, false},
+		{"wrong issuer", roots, chain[0].Raw, false},
+		{"invalid response", roots, []byte("bad"), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fetches := 0
+			v := &Verifier{Roots: tc.pool, Client: doerFunc(func(r *http.Request) (*http.Response, error) {
+				switch r.URL.String() {
+				case msg.SigningCertURL:
+					return response(200, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: leaf.Raw})), nil
+				case "https://crt.r2m04.amazontrust.com/r2m04.cer":
+					fetches++
+					return response(200, tc.issuer), nil
+				default:
+					t.Fatalf("unexpected URL %s", r.URL)
+				}
+				return nil, errors.New("unexpected request")
+			})}
+			for range 2 {
+				_, err := v.Verify(context.Background(), raw, msg.TopicARN)
+				if (err == nil) != tc.valid {
+					t.Fatalf("trusted=%t, error=%v", tc.valid, err)
+				}
+			}
+			if fetches != 1 {
+				t.Fatalf("issuer requests=%d", fetches)
+			}
+		})
+	}
+}
+
+func TestIssuerRejectsUnexpectedURLs(t *testing.T) {
+	v := &Verifier{Client: doerFunc(func(*http.Request) (*http.Response, error) {
+		t.Fatal("unexpected issuer request")
+		return nil, nil
+	})}
+	for _, url := range []string{
+		"http://127.0.0.1/r2m04.cer",
+		"https://crt.r2m04.amazontrust.com.example.com/r2m04.cer",
+		"http://crt.r2m04.amazontrust.com/r2m03.cer",
+		"http://crt.r2m04.amazontrust.com/r2m04.cer?extra",
+	} {
+		if v.amazonIssuer(context.Background(), &x509.Certificate{IssuingCertificateURL: []string{url}}) != nil {
+			t.Fatal("unexpected issuer")
+		}
+	}
+}
