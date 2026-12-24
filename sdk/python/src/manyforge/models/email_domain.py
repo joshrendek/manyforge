@@ -23,7 +23,9 @@ from uuid import UUID
 from manyforge.models.dns_record_state import DnsRecordState
 from manyforge.models.email_domain_dns_challenge import EmailDomainDnsChallenge
 from manyforge.models.email_domain_mode import EmailDomainMode
+from manyforge.models.email_domain_properties_support_provider_enum import EmailDomainPropertiesSupportProviderEnum
 from manyforge.models.email_domain_verification import EmailDomainVerification
+from manyforge.models.managed_ses_domain import ManagedSESDomain
 
 
 class EmailDomain(Model):
@@ -34,8 +36,10 @@ class EmailDomain(Model):
     dns_challenge: EmailDomainDnsChallenge = Field(..., alias="dns_challenge")
     domain: str = Field(..., alias="domain")
     id: UUID = Field(..., alias="id")
+    managed_ses: ManagedSESDomain | UnsetType = Field(default=UNSET, alias="managed_ses")
     mode: EmailDomainMode = Field(..., alias="mode")
     spf_state: DnsRecordState = Field(..., alias="spf_state")
+    support_provider: EmailDomainPropertiesSupportProviderEnum | UnsetType = Field(default=UNSET, alias="support_provider")
     tenant_root_id: UUID = Field(..., alias="tenant_root_id")
     verification: EmailDomainVerification = Field(..., alias="verification")
     verified_at: datetime | None = Field(..., alias="verified_at")

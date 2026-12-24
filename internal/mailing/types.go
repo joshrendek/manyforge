@@ -41,11 +41,12 @@ const (
 // Service is the authenticated core mailing surface. Sealer protects list S2S secrets;
 // Vault protects provider credential bundles. Relay-only profiles require neither.
 type Service struct {
-	DB        *db.DB
-	Vault     *secrets.Vault
-	Sealer    *crypto.Sealer
-	Tokens    *mailtoken.Codec
-	Providers interface {
+	ManagedSES *mailprovider.ManagedSES
+	DB         *db.DB
+	Vault      *secrets.Vault
+	Sealer     *crypto.Sealer
+	Tokens     *mailtoken.Codec
+	Providers  interface {
 		Resolve(context.Context, mailprovider.Profile) (mailprovider.Deliverer, error)
 		Invalidate(uuid.UUID)
 	}
@@ -164,6 +165,7 @@ type ListKey struct {
 }
 
 type SendingProfile struct {
+	ManagedSES          bool       `json:"managed_ses"`
 	ID                  uuid.UUID  `json:"id"`
 	BusinessID          uuid.UUID  `json:"business_id"`
 	TenantRootID        uuid.UUID  `json:"tenant_root_id"`
@@ -204,6 +206,7 @@ type SESCredentials struct {
 }
 
 type SendingProfileInput struct {
+	ManagedSES          bool
 	Mode                string
 	FromEmail           string
 	FromName            string

@@ -67,6 +67,14 @@ Shared nonsecret mail settings. The pre-install migrate hook cannot depend on
 the release ConfigMap, so both templates render this same mapping.
 */}}
 {{- define "manyforge.outboundMailConfig" -}}
+MANYFORGE_MANAGED_SES_REGION: {{ .Values.managedSES.region | quote }}
+MANYFORGE_MANAGED_SES_CONFIGURATION_SET: {{ .Values.managedSES.configurationSet | quote }}
+MANYFORGE_MANAGED_SES_FEEDBACK_TOPIC: {{ .Values.managedSES.feedbackTopic | quote }}
+MANYFORGE_MANAGED_SES_RECEIPT_TOPIC: {{ .Values.managedSES.receiptTopic | quote }}
+MANYFORGE_MANAGED_SES_BUCKET: {{ .Values.managedSES.bucket | quote }}
+MANYFORGE_MANAGED_SES_PREFIX: {{ .Values.managedSES.prefix | quote }}
+MANYFORGE_MANAGED_SES_ACCOUNT_RPS: {{ .Values.managedSES.accountRPS | quote }}
+MANYFORGE_MANAGED_SES_BUSINESS_RPS: {{ .Values.managedSES.businessRPS | quote }}
 MANYFORGE_OUTBOUND_MAIL_DISABLED: {{ .Values.outboundMailDisabled | quote }}
 MANYFORGE_OUTBOUND_PROVIDER: {{ .Values.outboundMail.provider | quote }}
 MANYFORGE_OUTBOUND_FROM_EMAIL: {{ .Values.outboundMail.fromEmail | quote }}

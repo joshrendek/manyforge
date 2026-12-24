@@ -14,6 +14,7 @@ import { EmptyState } from '../../ui/empty-state/empty-state';
 import { Spinner } from '../../ui/spinner/spinner';
 import { Tone } from '../../ui/status';
 import { DnsChecklistRow, resendDnsChecklist } from './resend-dns';
+import { SESDomainComponent } from './ses-domain';
 import { PortalDomainsComponent } from './portal-domains';
 
 const MODES: EmailDomainMode[] = ['forward_in', 'subdomain_mx', 'provider_route'];
@@ -50,7 +51,7 @@ function dkimSpfTone(s: string): Tone {
 // Custom rows also carry a "Send replies as" field (spec 017 addendum).
 @Component({
   selector: 'app-inbox-settings',
-  imports: [FormsModule, RouterLink, PageHeader, StatusPill, EmptyState, Spinner, PortalDomainsComponent],
+  imports: [FormsModule, RouterLink, PageHeader, StatusPill, EmptyState, Spinner, PortalDomainsComponent, SESDomainComponent],
   template: `
     <div class="mf-card">
       <mf-page-header
@@ -109,7 +110,7 @@ function dkimSpfTone(s: string): Tone {
               [disabled]="addingDomain()"
             >
               @for (m of modes; track m) {
-                <option [value]="m">{{ m }}</option>
+                <option [value]="m">{{ m === 'provider_route' ? 'Provider (SES or Resend)' : m }}</option>
               }
             </select>
           </div>
@@ -123,6 +124,12 @@ function dkimSpfTone(s: string): Tone {
           </button>
         </form>
 
+        @if (modeDraft === 'provider_route') {
+          <p class="mf-hint">
+            Use a dedicated subdomain for incoming support mail. Verify ownership first.
+            Then choose the sender and set up receiving separately.
+          </p>
+        }
         <div class="mf-table" data-testid="email-domain-list">
           @for (d of domains(); track d.id) {
             <div class="mf-tr mf-domain-row" data-testid="domain-row" [attr.data-domain-id]="d.id">
@@ -133,7 +140,13 @@ function dkimSpfTone(s: string): Tone {
                   [label]="d.mode"
                   data-testid="domain-mode"
                 />
-                @if (d.mode === 'provider_route') {
+                @if (d.mode === 'provider_route' && d.managed_ses?.receiving) {
+                  <mf-status-pill
+                    tone="success"
+                    label="SES receiving enabled"
+                    data-testid="received-via-ses"
+                  />
+                } @else if (d.mode === 'provider_route' && !d.managed_ses && (!d.support_provider || d.support_provider === 'legacy')) {
                   <mf-status-pill
                     [tone]="'neutral'"
                     label="Received via Resend"
@@ -160,8 +173,13 @@ function dkimSpfTone(s: string): Tone {
               @if (d.verification !== 'verified' && d.mode !== 'provider_route') {
                 <div class="mf-dns-challenge" data-testid="dns-challenge">
                   <p class="mf-dns-intro">
-                    Publish these DNS records, then verify. Verification reads public DNS — changes
-                    can take a while to propagate.
+                    Publish the ownership TXT record first.
+                    @if (d.managed_ses) {
+                      For managed SES, verify ownership here to get the Amazon DKIM records.
+                      The DKIM and SPF values below apply to the ManyForge relay.
+                    } @else {
+                      DNS changes can take time to appear.
+                    }
                   </p>
 
                   <div class="mf-dns-rec">
@@ -198,23 +216,44 @@ function dkimSpfTone(s: string): Tone {
                 </div>
               }
 
-              @if (d.mode === 'provider_route') {
-                <div class="mf-dns-challenge" data-testid="resend-dns-checklist">
+              @if (d.mode === 'provider_route' && d.managed_ses && d.verification !== 'verified') {
+                <div class="mf-dns-challenge" data-testid="ses-ownership">
                   <p class="mf-dns-intro">
-                    Publish these records under {{ d.domain }}, verify the domain in Resend, then
-                    verify here. Nothing changes at your apex domain.
+                    Publish this TXT record to prove domain ownership. After verification,
+                    you can connect this domain to managed Amazon SES.
                   </p>
-                  @for (r of checklist(d); track r.name + r.type) {
-                    <div class="mf-dns-rec" data-testid="resend-dns-row">
-                      <span class="mf-dns-kind">{{ r.purpose }} ({{ r.type }})</span>
-                      <code>{{ r.name }}</code>
-                      <code>{{ r.value }}</code>
-                      @if (r.note) {
-                        <span class="mf-hint">{{ r.note }}</span>
-                      }
-                    </div>
-                  }
+                  <div class="mf-dns-rec">
+                    <span class="mf-dns-kind">Ownership (TXT)</span>
+                    <code>{{ d.dns_challenge.verification_txt.name }}</code>
+                    <code>{{ d.dns_challenge.verification_txt.value }}</code>
+                  </div>
                 </div>
+              }
+
+              @if (d.mode === 'provider_route' && !d.managed_ses?.receiving) {
+                <details [open]="!d.managed_ses && (!d.support_provider || d.support_provider === 'legacy')">
+                  <summary>Resend DNS records</summary>
+                  <div class="mf-dns-challenge" data-testid="resend-dns-checklist">
+                    <p class="mf-dns-intro">
+                      For Resend receiving, publish these records under {{ d.domain }}.
+                      Then verify the domain in Resend and in ManyForge.
+                    </p>
+                    @for (r of checklist(d); track r.name + r.type) {
+                      <div class="mf-dns-rec" data-testid="resend-dns-row">
+                        <span class="mf-dns-kind">{{ r.purpose }} ({{ r.type }})</span>
+                        <code>{{ r.name }}</code>
+                        <code>{{ r.value }}</code>
+                        @if (r.note) {
+                          <span class="mf-hint">{{ r.note }}</span>
+                        }
+                      </div>
+                    }
+                  </div>
+                </details>
+              }
+
+              @if (showProviderSettings(d)) {
+                <app-ses-domain [domain]="d" (updated)="replaceDomain($event)" />
               }
 
               @if (d.verification !== 'verified') {
@@ -230,7 +269,10 @@ function dkimSpfTone(s: string): Tone {
                   </button>
                   @if (verifyHintId() === d.id) {
                     <span class="mf-hint" data-testid="verify-hint">
-                      Not verified yet — re-check that the records are published (for Resend domains, verify the domain in Resend first) and try again.
+                      Make sure that the ownership TXT record is visible in public DNS.
+                      @if (d.mode === 'provider_route') {
+                        If you use Resend, verify the domain in Resend first.
+                      }
                     </span>
                   }
                 </div>
@@ -332,8 +374,12 @@ function dkimSpfTone(s: string): Tone {
                   </button>
                 </div>
                 <span class="mf-hint">
-                  Leave empty to reply from {{ a.address }}. Must be on your verified Resend sending
-                  domain; customer replies still come back to this address.
+                  Leave empty to reply from {{ a.address }}. Customer replies still go to this address.
+                  @if (usesManagedSender(a)) {
+                    Use a domain verified for managed SES in this business.
+                  } @else {
+                    Use the verified domain of your business sending profile.
+                  }
                 </span>
                 @if (sendAsErrorId() === a.id) {
                   <p class="mf-err" data-testid="send-as-error">{{ sendAsError() }}</p>
@@ -392,6 +438,14 @@ function dkimSpfTone(s: string): Tone {
       .mf-row-name {
         font-weight: 500;
         color: var(--mf-text);
+        font-size: var(--mf-fs-sm);
+      }
+      details {
+        width: 100%;
+      }
+      summary {
+        cursor: pointer;
+        margin-bottom: var(--mf-space-2);
         font-size: var(--mf-fs-sm);
       }
       .mf-dns-challenge {
@@ -577,7 +631,7 @@ export class InboxSettingsComponent implements OnInit {
     this.error.set('');
     this.api.verifyEmailDomain(this.businessId, d.id).subscribe({
       next: (updated) => {
-        this.domains.update((cur) => cur.map((x) => (x.id === updated.id ? updated : x)));
+        this.replaceDomain(updated);
         this.verifyingId.set(null);
         if (updated.verification !== 'verified') {
           this.verifyHintId.set(updated.id);
@@ -588,6 +642,22 @@ export class InboxSettingsComponent implements OnInit {
         this.error.set(this.describeVerifyError(e));
       },
     });
+  }
+
+  protected showProviderSettings(d: EmailDomain): boolean {
+    if (d.verification === 'verified') return d.mode === 'provider_route' || !!d.managed_ses;
+    // Keep rollback controls available if an active route loses ownership.
+    return !!d.managed_ses?.receiving || d.support_provider === 'ses' || d.support_provider === 'managed_ses';
+  }
+
+  protected replaceDomain(updated: EmailDomain): void {
+    this.domains.update((domains) => domains.map((d) => (d.id === updated.id ? updated : d)));
+  }
+
+  protected usesManagedSender(address: InboundAddress): boolean {
+    return this.domains().some(
+      (d) => d.id === address.email_domain_id && d.support_provider === 'managed_ses',
+    );
   }
 
   // Add a custom address on the chosen verified domain. The backend re-checks the
@@ -666,7 +736,7 @@ export class InboxSettingsComponent implements OnInit {
       const msg = (e.error as { message?: string } | null)?.message;
       return msg
         ? `That send-as address was rejected: ${msg}`
-        : 'That send-as address was rejected. It must be on your verified Resend sending domain.';
+        : 'That send-as address was rejected. Use a domain authorized for your support sender.';
     }
     if (e.status === 403 || e.status === 404) return "You don't have access to do that.";
     return 'Could not save the send-as address. Please try again.';

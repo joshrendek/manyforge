@@ -176,7 +176,7 @@ WHERE id = $3
       resend_provisioning_token IS NULL
       OR resend_provisioning_expires_at <= now()
   )
-RETURNING id, business_id, tenant_root_id, mode, from_email, from_name, reply_to, postal_address, email_domain_id, secret_ref, ses_region, ses_configuration_set, sns_topic_arn, resend_provisioning_token, resend_provisioning_expires_at, resend_cleanup_required, status, last_verified_at, verify_error, created_at, updated_at, feedback_status, feedback_error, feedback_confirmed_at
+RETURNING id, business_id, tenant_root_id, mode, from_email, from_name, reply_to, postal_address, email_domain_id, secret_ref, ses_region, ses_configuration_set, sns_topic_arn, resend_provisioning_token, resend_provisioning_expires_at, resend_cleanup_required, status, last_verified_at, verify_error, created_at, updated_at, feedback_status, feedback_error, feedback_confirmed_at, managed_ses
 `
 
 type ClaimMailingResendProvisioningParams struct {
@@ -221,6 +221,7 @@ func (q *Queries) ClaimMailingResendProvisioning(ctx context.Context, arg ClaimM
 		&i.FeedbackStatus,
 		&i.FeedbackError,
 		&i.FeedbackConfirmedAt,
+		&i.ManagedSes,
 	)
 	return i, err
 }
@@ -297,7 +298,7 @@ func (q *Queries) DeleteCampaign(ctx context.Context, arg DeleteCampaignParams) 
 const deleteMailingSendingProfile = `-- name: DeleteMailingSendingProfile :one
 DELETE FROM mailing_sending_profile
 WHERE business_id = $1 AND tenant_root_id = $2
-RETURNING id, business_id, tenant_root_id, mode, from_email, from_name, reply_to, postal_address, email_domain_id, secret_ref, ses_region, ses_configuration_set, sns_topic_arn, resend_provisioning_token, resend_provisioning_expires_at, resend_cleanup_required, status, last_verified_at, verify_error, created_at, updated_at, feedback_status, feedback_error, feedback_confirmed_at
+RETURNING id, business_id, tenant_root_id, mode, from_email, from_name, reply_to, postal_address, email_domain_id, secret_ref, ses_region, ses_configuration_set, sns_topic_arn, resend_provisioning_token, resend_provisioning_expires_at, resend_cleanup_required, status, last_verified_at, verify_error, created_at, updated_at, feedback_status, feedback_error, feedback_confirmed_at, managed_ses
 `
 
 type DeleteMailingSendingProfileParams struct {
@@ -333,6 +334,7 @@ func (q *Queries) DeleteMailingSendingProfile(ctx context.Context, arg DeleteMai
 		&i.FeedbackStatus,
 		&i.FeedbackError,
 		&i.FeedbackConfirmedAt,
+		&i.ManagedSes,
 	)
 	return i, err
 }
@@ -569,7 +571,7 @@ func (q *Queries) GetMailingList(ctx context.Context, arg GetMailingListParams) 
 
 const getMailingSendingProfile = `-- name: GetMailingSendingProfile :one
 
-SELECT id, business_id, tenant_root_id, mode, from_email, from_name, reply_to, postal_address, email_domain_id, secret_ref, ses_region, ses_configuration_set, sns_topic_arn, resend_provisioning_token, resend_provisioning_expires_at, resend_cleanup_required, status, last_verified_at, verify_error, created_at, updated_at, feedback_status, feedback_error, feedback_confirmed_at FROM mailing_sending_profile
+SELECT id, business_id, tenant_root_id, mode, from_email, from_name, reply_to, postal_address, email_domain_id, secret_ref, ses_region, ses_configuration_set, sns_topic_arn, resend_provisioning_token, resend_provisioning_expires_at, resend_cleanup_required, status, last_verified_at, verify_error, created_at, updated_at, feedback_status, feedback_error, feedback_confirmed_at, managed_ses FROM mailing_sending_profile
 WHERE business_id = $1 AND tenant_root_id = $2
 `
 
@@ -607,6 +609,7 @@ func (q *Queries) GetMailingSendingProfile(ctx context.Context, arg GetMailingSe
 		&i.FeedbackStatus,
 		&i.FeedbackError,
 		&i.FeedbackConfirmedAt,
+		&i.ManagedSes,
 	)
 	return i, err
 }
@@ -894,12 +897,12 @@ const insertMailingSendingProfile = `-- name: InsertMailingSendingProfile :one
 INSERT INTO mailing_sending_profile (
     id, business_id, tenant_root_id, mode, from_email, from_name, reply_to,
     postal_address, email_domain_id, secret_ref, ses_region,
-    ses_configuration_set, sns_topic_arn, status, created_at, updated_at
+    ses_configuration_set, sns_topic_arn, managed_ses, status, created_at, updated_at
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
     'unverified', now(), now()
 )
-RETURNING id, business_id, tenant_root_id, mode, from_email, from_name, reply_to, postal_address, email_domain_id, secret_ref, ses_region, ses_configuration_set, sns_topic_arn, resend_provisioning_token, resend_provisioning_expires_at, resend_cleanup_required, status, last_verified_at, verify_error, created_at, updated_at, feedback_status, feedback_error, feedback_confirmed_at
+RETURNING id, business_id, tenant_root_id, mode, from_email, from_name, reply_to, postal_address, email_domain_id, secret_ref, ses_region, ses_configuration_set, sns_topic_arn, resend_provisioning_token, resend_provisioning_expires_at, resend_cleanup_required, status, last_verified_at, verify_error, created_at, updated_at, feedback_status, feedback_error, feedback_confirmed_at, managed_ses
 `
 
 type InsertMailingSendingProfileParams struct {
@@ -916,6 +919,7 @@ type InsertMailingSendingProfileParams struct {
 	SesRegion           *string         `json:"ses_region"`
 	SesConfigurationSet *string         `json:"ses_configuration_set"`
 	SnsTopicArn         *string         `json:"sns_topic_arn"`
+	ManagedSes          bool            `json:"managed_ses"`
 }
 
 func (q *Queries) InsertMailingSendingProfile(ctx context.Context, arg InsertMailingSendingProfileParams) (MailingSendingProfile, error) {
@@ -933,6 +937,7 @@ func (q *Queries) InsertMailingSendingProfile(ctx context.Context, arg InsertMai
 		arg.SesRegion,
 		arg.SesConfigurationSet,
 		arg.SnsTopicArn,
+		arg.ManagedSes,
 	)
 	var i MailingSendingProfile
 	err := row.Scan(
@@ -960,6 +965,7 @@ func (q *Queries) InsertMailingSendingProfile(ctx context.Context, arg InsertMai
 		&i.FeedbackStatus,
 		&i.FeedbackError,
 		&i.FeedbackConfirmedAt,
+		&i.ManagedSes,
 	)
 	return i, err
 }
@@ -2122,7 +2128,7 @@ UPDATE mailing_sending_profile SET
 WHERE id = $1
   AND tenant_root_id = $2
   AND resend_provisioning_token = $3::uuid
-RETURNING id, business_id, tenant_root_id, mode, from_email, from_name, reply_to, postal_address, email_domain_id, secret_ref, ses_region, ses_configuration_set, sns_topic_arn, resend_provisioning_token, resend_provisioning_expires_at, resend_cleanup_required, status, last_verified_at, verify_error, created_at, updated_at, feedback_status, feedback_error, feedback_confirmed_at
+RETURNING id, business_id, tenant_root_id, mode, from_email, from_name, reply_to, postal_address, email_domain_id, secret_ref, ses_region, ses_configuration_set, sns_topic_arn, resend_provisioning_token, resend_provisioning_expires_at, resend_cleanup_required, status, last_verified_at, verify_error, created_at, updated_at, feedback_status, feedback_error, feedback_confirmed_at, managed_ses
 `
 
 type ReleaseMailingResendProvisioningParams struct {
@@ -2159,6 +2165,7 @@ func (q *Queries) ReleaseMailingResendProvisioning(ctx context.Context, arg Rele
 		&i.FeedbackStatus,
 		&i.FeedbackError,
 		&i.FeedbackConfirmedAt,
+		&i.ManagedSes,
 	)
 	return i, err
 }
@@ -2287,7 +2294,7 @@ WHERE id = $2
   AND updated_at = $4::timestamptz
   AND resend_provisioning_token = $5::uuid
   AND mode = 'resend'
-RETURNING id, business_id, tenant_root_id, mode, from_email, from_name, reply_to, postal_address, email_domain_id, secret_ref, ses_region, ses_configuration_set, sns_topic_arn, resend_provisioning_token, resend_provisioning_expires_at, resend_cleanup_required, status, last_verified_at, verify_error, created_at, updated_at, feedback_status, feedback_error, feedback_confirmed_at
+RETURNING id, business_id, tenant_root_id, mode, from_email, from_name, reply_to, postal_address, email_domain_id, secret_ref, ses_region, ses_configuration_set, sns_topic_arn, resend_provisioning_token, resend_provisioning_expires_at, resend_cleanup_required, status, last_verified_at, verify_error, created_at, updated_at, feedback_status, feedback_error, feedback_confirmed_at, managed_ses
 `
 
 type SetMailingResendWebhookVerificationParams struct {
@@ -2334,6 +2341,7 @@ func (q *Queries) SetMailingResendWebhookVerification(ctx context.Context, arg S
 		&i.FeedbackStatus,
 		&i.FeedbackError,
 		&i.FeedbackConfirmedAt,
+		&i.ManagedSes,
 	)
 	return i, err
 }
@@ -2353,7 +2361,7 @@ UPDATE mailing_sending_profile SET
 WHERE id = $5
   AND tenant_root_id = $6
   AND updated_at = $7::timestamptz
-RETURNING id, business_id, tenant_root_id, mode, from_email, from_name, reply_to, postal_address, email_domain_id, secret_ref, ses_region, ses_configuration_set, sns_topic_arn, resend_provisioning_token, resend_provisioning_expires_at, resend_cleanup_required, status, last_verified_at, verify_error, created_at, updated_at, feedback_status, feedback_error, feedback_confirmed_at
+RETURNING id, business_id, tenant_root_id, mode, from_email, from_name, reply_to, postal_address, email_domain_id, secret_ref, ses_region, ses_configuration_set, sns_topic_arn, resend_provisioning_token, resend_provisioning_expires_at, resend_cleanup_required, status, last_verified_at, verify_error, created_at, updated_at, feedback_status, feedback_error, feedback_confirmed_at, managed_ses
 `
 
 type SetMailingSendingProfileVerificationParams struct {
@@ -2405,6 +2413,7 @@ func (q *Queries) SetMailingSendingProfileVerification(ctx context.Context, arg 
 		&i.FeedbackStatus,
 		&i.FeedbackError,
 		&i.FeedbackConfirmedAt,
+		&i.ManagedSes,
 	)
 	return i, err
 }
@@ -2676,6 +2685,7 @@ UPDATE mailing_sending_profile SET
     ses_region = $10,
     ses_configuration_set = $11,
     sns_topic_arn = $12,
+    managed_ses = $13,
     status = 'unverified', last_verified_at = NULL, verify_error = NULL,
     feedback_status = 'pending', feedback_error = NULL, feedback_confirmed_at = NULL,
     resend_provisioning_token = NULL,
@@ -2683,7 +2693,7 @@ UPDATE mailing_sending_profile SET
     resend_cleanup_required = false,
     updated_at = now()
 WHERE business_id = $1 AND tenant_root_id = $2
-RETURNING id, business_id, tenant_root_id, mode, from_email, from_name, reply_to, postal_address, email_domain_id, secret_ref, ses_region, ses_configuration_set, sns_topic_arn, resend_provisioning_token, resend_provisioning_expires_at, resend_cleanup_required, status, last_verified_at, verify_error, created_at, updated_at, feedback_status, feedback_error, feedback_confirmed_at
+RETURNING id, business_id, tenant_root_id, mode, from_email, from_name, reply_to, postal_address, email_domain_id, secret_ref, ses_region, ses_configuration_set, sns_topic_arn, resend_provisioning_token, resend_provisioning_expires_at, resend_cleanup_required, status, last_verified_at, verify_error, created_at, updated_at, feedback_status, feedback_error, feedback_confirmed_at, managed_ses
 `
 
 type UpdateMailingSendingProfileParams struct {
@@ -2699,6 +2709,7 @@ type UpdateMailingSendingProfileParams struct {
 	SesRegion           *string         `json:"ses_region"`
 	SesConfigurationSet *string         `json:"ses_configuration_set"`
 	SnsTopicArn         *string         `json:"sns_topic_arn"`
+	ManagedSes          bool            `json:"managed_ses"`
 }
 
 func (q *Queries) UpdateMailingSendingProfile(ctx context.Context, arg UpdateMailingSendingProfileParams) (MailingSendingProfile, error) {
@@ -2715,6 +2726,7 @@ func (q *Queries) UpdateMailingSendingProfile(ctx context.Context, arg UpdateMai
 		arg.SesRegion,
 		arg.SesConfigurationSet,
 		arg.SnsTopicArn,
+		arg.ManagedSes,
 	)
 	var i MailingSendingProfile
 	err := row.Scan(
@@ -2742,6 +2754,7 @@ func (q *Queries) UpdateMailingSendingProfile(ctx context.Context, arg UpdateMai
 		&i.FeedbackStatus,
 		&i.FeedbackError,
 		&i.FeedbackConfirmedAt,
+		&i.ManagedSes,
 	)
 	return i, err
 }

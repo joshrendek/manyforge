@@ -35,8 +35,8 @@ import java.util.UUID;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.NONE, getterVisibility = JsonAutoDetect.Visibility.NONE, isGetterVisibility = JsonAutoDetect.Visibility.NONE, setterVisibility = JsonAutoDetect.Visibility.NONE)
-@JsonPropertyOrder({ "business_id", "created_at", "email_domain_id", "feedback_confirmed_at", "feedback_error", "feedback_status", "from_email", "from_name", "has_credentials", "id", "last_verified_at", "mode", "postal_address", "reply_to", "ses_configuration_set", "ses_region", "sns_topic_arn", "status", "tenant_root_id", "updated_at", "verify_error" })
-@com.manyforge.sdk.ModelShape(required = { "business_id", "created_at", "email_domain_id", "feedback_confirmed_at", "feedback_error", "feedback_status", "from_email", "from_name", "has_credentials", "id", "last_verified_at", "mode", "postal_address", "reply_to", "ses_configuration_set", "ses_region", "sns_topic_arn", "status", "tenant_root_id", "updated_at", "verify_error",  }, nonNullable = { "business_id", "created_at", "feedback_status", "from_email", "from_name", "has_credentials", "id", "mode", "status", "tenant_root_id", "updated_at",  })
+@JsonPropertyOrder({ "business_id", "created_at", "email_domain_id", "feedback_confirmed_at", "feedback_error", "feedback_status", "from_email", "from_name", "has_credentials", "id", "last_verified_at", "managed_ses", "mode", "postal_address", "reply_to", "ses_configuration_set", "ses_region", "sns_topic_arn", "status", "tenant_root_id", "updated_at", "verify_error" })
+@com.manyforge.sdk.ModelShape(required = { "business_id", "created_at", "email_domain_id", "feedback_confirmed_at", "feedback_error", "feedback_status", "from_email", "from_name", "has_credentials", "id", "last_verified_at", "mode", "postal_address", "reply_to", "ses_configuration_set", "ses_region", "sns_topic_arn", "status", "tenant_root_id", "updated_at", "verify_error",  }, nonNullable = { "business_id", "created_at", "feedback_status", "from_email", "from_name", "has_credentials", "id", "managed_ses", "mode", "status", "tenant_root_id", "updated_at",  })
 public class SendingProfile {
 
   @JsonProperty("business_id")
@@ -137,6 +137,13 @@ public static final class FeedbackStatusEnum {
   public OffsetDateTime getLastVerifiedAt() { return lastVerifiedAt.orElse(null); }
   public JsonNullable<OffsetDateTime> lastVerifiedAtPresence() { return lastVerifiedAt; }
   public SendingProfile lastVerifiedAt(OffsetDateTime value) { this.lastVerifiedAt = JsonNullable.of(value); return this; }
+
+  @JsonProperty("managed_ses")
+  private JsonNullable<Boolean> managedSes = JsonNullable.undefined();
+
+  public Boolean getManagedSes() { return managedSes.orElse(null); }
+  public JsonNullable<Boolean> managedSesPresence() { return managedSes; }
+  public SendingProfile managedSes(Boolean value) { this.managedSes = JsonNullable.of(value); return this; }
 @JsonDeserialize(using = ModeEnum.Deserializer.class)
 public static final class ModeEnum {
 
@@ -265,6 +272,7 @@ public static final class StatusEnum {
     public Builder hasCredentials(Boolean field) { value.hasCredentials(field); return this; }
     public Builder id(UUID field) { value.id(field); return this; }
     public Builder lastVerifiedAt(OffsetDateTime field) { value.lastVerifiedAt(field); return this; }
+    public Builder managedSes(Boolean field) { value.managedSes(field); return this; }
     public Builder mode(ModeEnum field) { value.mode(field); return this; }
     public Builder postalAddress(String field) { value.postalAddress(field); return this; }
     public Builder replyTo(String field) { value.replyTo(field); return this; }

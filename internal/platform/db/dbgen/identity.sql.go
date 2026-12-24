@@ -13,7 +13,7 @@ import (
 )
 
 const getEmailDomain = `-- name: GetEmailDomain :one
-SELECT id, business_id, tenant_root_id, domain, mode, verify_token, verified_at, dkim_selector, dkim_public_key, dkim_private_key_ref, spf_state, created_at, updated_at FROM email_domain
+SELECT id, business_id, tenant_root_id, domain, mode, verify_token, verified_at, dkim_selector, dkim_public_key, dkim_private_key_ref, spf_state, created_at, updated_at, support_provider, ses_region, ses_dkim_tokens, ses_dkim_zone, ses_ready_at, ses_receiving_at FROM email_domain
 WHERE id = $1 AND business_id = $2
 `
 
@@ -43,6 +43,12 @@ func (q *Queries) GetEmailDomain(ctx context.Context, arg GetEmailDomainParams) 
 		&i.SpfState,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SupportProvider,
+		&i.SesRegion,
+		&i.SesDkimTokens,
+		&i.SesDkimZone,
+		&i.SesReadyAt,
+		&i.SesReceivingAt,
 	)
 	return i, err
 }
@@ -157,7 +163,7 @@ SELECT
     now(), now()
 FROM business b
 WHERE b.id = $8::uuid
-RETURNING id, business_id, tenant_root_id, domain, mode, verify_token, verified_at, dkim_selector, dkim_public_key, dkim_private_key_ref, spf_state, created_at, updated_at
+RETURNING id, business_id, tenant_root_id, domain, mode, verify_token, verified_at, dkim_selector, dkim_public_key, dkim_private_key_ref, spf_state, created_at, updated_at, support_provider, ses_region, ses_dkim_tokens, ses_dkim_zone, ses_ready_at, ses_receiving_at
 `
 
 type InsertEmailDomainParams struct {
@@ -212,12 +218,18 @@ func (q *Queries) InsertEmailDomain(ctx context.Context, arg InsertEmailDomainPa
 		&i.SpfState,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SupportProvider,
+		&i.SesRegion,
+		&i.SesDkimTokens,
+		&i.SesDkimZone,
+		&i.SesReadyAt,
+		&i.SesReceivingAt,
 	)
 	return i, err
 }
 
 const listEmailDomains = `-- name: ListEmailDomains :many
-SELECT id, business_id, tenant_root_id, domain, mode, verify_token, verified_at, dkim_selector, dkim_public_key, dkim_private_key_ref, spf_state, created_at, updated_at FROM email_domain
+SELECT id, business_id, tenant_root_id, domain, mode, verify_token, verified_at, dkim_selector, dkim_public_key, dkim_private_key_ref, spf_state, created_at, updated_at, support_provider, ses_region, ses_dkim_tokens, ses_dkim_zone, ses_ready_at, ses_receiving_at FROM email_domain
 WHERE business_id = $1
 ORDER BY created_at ASC, id ASC
 LIMIT $2
@@ -254,6 +266,12 @@ func (q *Queries) ListEmailDomains(ctx context.Context, arg ListEmailDomainsPara
 			&i.SpfState,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.SupportProvider,
+			&i.SesRegion,
+			&i.SesDkimTokens,
+			&i.SesDkimZone,
+			&i.SesReadyAt,
+			&i.SesReceivingAt,
 		); err != nil {
 			return nil, err
 		}
@@ -266,7 +284,7 @@ func (q *Queries) ListEmailDomains(ctx context.Context, arg ListEmailDomainsPara
 }
 
 const listEmailDomainsAfter = `-- name: ListEmailDomainsAfter :many
-SELECT id, business_id, tenant_root_id, domain, mode, verify_token, verified_at, dkim_selector, dkim_public_key, dkim_private_key_ref, spf_state, created_at, updated_at FROM email_domain
+SELECT id, business_id, tenant_root_id, domain, mode, verify_token, verified_at, dkim_selector, dkim_public_key, dkim_private_key_ref, spf_state, created_at, updated_at, support_provider, ses_region, ses_dkim_tokens, ses_dkim_zone, ses_ready_at, ses_receiving_at FROM email_domain
 WHERE business_id = $1
   AND (created_at, id) > ($2::timestamptz, $3::uuid)
 ORDER BY created_at ASC, id ASC
@@ -309,6 +327,12 @@ func (q *Queries) ListEmailDomainsAfter(ctx context.Context, arg ListEmailDomain
 			&i.SpfState,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.SupportProvider,
+			&i.SesRegion,
+			&i.SesDkimTokens,
+			&i.SesDkimZone,
+			&i.SesReadyAt,
+			&i.SesReceivingAt,
 		); err != nil {
 			return nil, err
 		}
@@ -446,12 +470,24 @@ WHERE ia.id = $2::uuid
   AND ia.tenant_root_id = $4::uuid
   AND ia.kind = 'custom'
   AND ($1::citext IS NULL OR EXISTS (
-      SELECT 1 FROM mailing_sending_profile p
-      WHERE p.business_id = ia.business_id
-        AND p.tenant_root_id = ia.tenant_root_id
-        AND p.mode = 'resend'
-        AND p.status = 'verified'
-        AND lower(split_part(p.from_email::text, '@', 2)) = lower(split_part($1::text, '@', 2))
+      SELECT 1 FROM email_domain ed
+      WHERE ed.id = ia.email_domain_id AND ed.business_id = ia.business_id
+        AND ed.tenant_root_id = ia.tenant_root_id
+        AND (EXISTS (
+            SELECT 1 FROM mailing_sending_profile p
+            WHERE p.business_id = ia.business_id
+              AND p.tenant_root_id = ia.tenant_root_id
+              AND ((ed.support_provider = 'legacy' AND p.mode = 'resend')
+                OR (ed.support_provider = 'ses' AND p.mode = 'ses' AND NOT p.managed_ses))
+              AND p.status = 'verified'
+              AND lower(split_part(p.from_email::text, '@', 2)) = lower(split_part($1::text, '@', 2))
+        ) OR (ed.support_provider = 'managed_ses' AND ed.verified_at IS NOT NULL
+          AND ed.ses_ready_at IS NOT NULL AND EXISTS (
+            SELECT 1 FROM email_domain sender
+            WHERE sender.business_id = ia.business_id AND sender.tenant_root_id = ia.tenant_root_id
+              AND sender.verified_at IS NOT NULL AND sender.ses_ready_at IS NOT NULL
+              AND lower(sender.domain::text) = lower(split_part($1::text, '@', 2))
+        )))
   ))
 RETURNING ia.id, ia.business_id, ia.tenant_root_id, ia.address, ia.kind, ia.email_domain_id, ia.created_at, ia.updated_at, ia.send_as
 `
@@ -466,7 +502,7 @@ type SetInboundAddressSendAsParams struct {
 // SetInboundAddressSendAs sets (or, with a NULL send_as, clears) a custom
 // address's "send replies as" override (spec 017 addendum). The domain rule is
 // enforced in this single statement: a non-NULL send_as must be on the domain of
-// the SAME business's verified Resend sending profile from_email. Zero rows ⇒ the
+// a verified sender for the same business and selected provider. Zero rows ⇒ the
 // address is unknown/foreign/system or the domain does not qualify; the service
 // tells the two apart from its prior locked read.
 func (q *Queries) SetInboundAddressSendAs(ctx context.Context, arg SetInboundAddressSendAsParams) (InboundAddress, error) {

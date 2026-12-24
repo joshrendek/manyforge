@@ -33,6 +33,7 @@ func (h *IdentityHandler) Routes(r chi.Router) {
 	r.Get("/businesses/{id}/email-domains", h.listEmailDomains)
 	r.Post("/businesses/{id}/email-domains", h.createEmailDomain)
 	r.Post("/businesses/{id}/email-domains/{did}/verify", h.verifyEmailDomain)
+	r.Post("/businesses/{id}/email-domains/{did}/ses", h.configureSES)
 	r.Get("/businesses/{id}/inbound-addresses", h.listInboundAddresses)
 	r.Post("/businesses/{id}/inbound-addresses", h.createInboundAddress)
 	r.Patch("/businesses/{id}/inbound-addresses/{addressId}", h.updateInboundAddress)
@@ -71,17 +72,19 @@ type dnsChallengeResp struct {
 }
 
 type emailDomainResp struct {
-	ID           string           `json:"id"`
-	BusinessID   string           `json:"business_id"`
-	TenantRootID string           `json:"tenant_root_id"`
-	Domain       string           `json:"domain"`
-	Mode         string           `json:"mode"`
-	Verification string           `json:"verification"`
-	VerifiedAt   *string          `json:"verified_at"`
-	DKIMState    string           `json:"dkim_state"`
-	SPFState     string           `json:"spf_state"`
-	DNSChallenge dnsChallengeResp `json:"dns_challenge"`
-	CreatedAt    string           `json:"created_at"`
+	SupportProvider string            `json:"support_provider"`
+	ManagedSES      *ManagedSESDomain `json:"managed_ses,omitempty"`
+	ID              string            `json:"id"`
+	BusinessID      string            `json:"business_id"`
+	TenantRootID    string            `json:"tenant_root_id"`
+	Domain          string            `json:"domain"`
+	Mode            string            `json:"mode"`
+	Verification    string            `json:"verification"`
+	VerifiedAt      *string           `json:"verified_at"`
+	DKIMState       string            `json:"dkim_state"`
+	SPFState        string            `json:"spf_state"`
+	DNSChallenge    dnsChallengeResp  `json:"dns_challenge"`
+	CreatedAt       string            `json:"created_at"`
 }
 
 type inboundAddressResp struct {
@@ -103,6 +106,7 @@ func toEmailDomainResp(d EmailDomain) emailDomainResp {
 		verifiedAt = &s
 	}
 	return emailDomainResp{
+		SupportProvider: d.SupportProvider, ManagedSES: d.ManagedSES,
 		ID:           d.ID.String(),
 		BusinessID:   d.BusinessID.String(),
 		TenantRootID: d.TenantRootID.String(),

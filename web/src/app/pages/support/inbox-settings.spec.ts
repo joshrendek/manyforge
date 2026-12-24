@@ -598,4 +598,151 @@ describe('InboxSettingsComponent (US4)', () => {
     );
     expect(cmp.savingSendAsId()).toBeNull();
   });
+
+  describe('Amazon SES support routes', () => {
+    const route = mockEmailDomain({
+      mode: 'provider_route',
+      verification: 'verified',
+      support_provider: 'legacy',
+    });
+    const ses = {
+      status: 'unconfigured' as const,
+      region: 'us-west-2',
+      receiving: false,
+      records: [],
+    };
+    const url = `${domainsUrl}/ed1/ses`;
+
+    function action(name: string) {
+      const req = mock.expectOne(url);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ action: name });
+      return req;
+    }
+
+    async function selectSender(value: string) {
+      await fixture.whenStable();
+      const select = all('support-provider')[0] as HTMLSelectElement;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      all('support-provider-save')[0].click();
+    }
+
+    it('requires ownership before provisioning and renders DNS records from SES', () => {
+      const domain = { ...route, managed_ses: ses };
+      loadWith([{ ...domain, verification: 'unverified' }], []);
+      expect(text('ses-ownership')).toContain('mf-verify=abc123');
+      expect(all('ses-provision')).toHaveLength(0);
+      all('verify-domain')[0].click();
+      mock.expectOne(`${domainsUrl}/ed1/verify`).flush(domain);
+      fixture.detectChanges();
+
+      all('ses-provision')[0].click();
+      all('ses-provision')[0].click();
+      action('provision').flush({
+        ...route,
+        managed_ses: {
+          ...ses,
+          status: 'pending',
+          records: [
+            { type: 'CNAME', name: 't._domainkey.support.acme.com', value: 't.dkim.example.com' },
+            { type: 'MX', name: 'support.acme.com', value: '10 inbound-smtp.us-west-2.amazonaws.com' },
+          ],
+        },
+      });
+      fixture.detectChanges();
+      expect(text('ses-status')).toBe('Pending verification');
+      expect(text('ses-dkim')).toContain('t._domainkey.support.acme.com');
+      expect(text('ses-dkim')).toContain('t.dkim.example.com');
+      expect(text('ses-mx')).toContain('10 inbound-smtp.us-west-2.amazonaws.com');
+      expect(all('ses-receiving')).toHaveLength(0);
+      const managed = q('[data-testid="support-provider"] [value="managed_ses"]') as HTMLOptionElement;
+      expect(managed.disabled).toBe(true);
+
+      all('ses-provision')[0].click();
+      action('refresh').flush({ ...route, managed_ses: { ...ses, status: 'verified' } });
+      fixture.detectChanges();
+      expect(text('ses-status')).toBe('Verified');
+      expect(managed.disabled).toBe(false);
+      expect(text('ses-receiving-status')).toBe('Off');
+      expect(cmp.domains()[0].support_provider).toBe('legacy');
+    });
+
+    it('changes receiving independently of the support sender and send-as guidance', async () => {
+      const verified = { ...ses, status: 'verified' as const };
+      const receiving = { ...verified, receiving: true };
+      loadWith(
+        [{ ...route, managed_ses: verified }],
+        [mockInboundAddress({ kind: 'custom', email_domain_id: 'ed1' })],
+      );
+      all('ses-receiving')[0].click();
+      action('enable_receiving').flush({ ...route, managed_ses: receiving });
+      fixture.detectChanges();
+      expect(text('ses-receiving-status')).toBe('Enabled');
+      expect(all('received-via-resend')).toHaveLength(0);
+      expect(all('resend-dns-checklist')).toHaveLength(0);
+      expect(cmp.domains()[0].support_provider).toBe('legacy');
+
+      await selectSender('managed_ses');
+      action('use_managed').flush({ ...route, managed_ses: receiving, support_provider: 'managed_ses' });
+      fixture.detectChanges();
+      expect(text('address-row')).toContain('verified for managed SES');
+      all('ses-receiving')[0].click();
+      action('disable_receiving').flush({ ...route, managed_ses: verified, support_provider: 'managed_ses' });
+      fixture.detectChanges();
+      expect(text('ses-receiving-status')).toBe('Off');
+      expect(cmp.domains()[0].support_provider).toBe('managed_ses');
+
+      await selectSender('legacy');
+      action('use_legacy').flush({ ...route, managed_ses: verified });
+      fixture.detectChanges();
+      expect(text('address-row')).not.toContain('verified for managed SES');
+    });
+
+    it('supports business SES profiles without managed SES and leaves failed changes unsaved', async () => {
+      loadWith([route], []);
+      expect(all('ses-identity')).toHaveLength(0);
+      await selectSender('ses');
+      action('use_ses').flush({ message: 'private' }, { status: 400, statusText: 'Bad request' });
+      fixture.detectChanges();
+      expect(text('ses-domain-error')).toContain('Verify the Amazon SES profile');
+      expect(text('ses-domain-error')).not.toContain('private');
+      expect(cmp.domains()[0].support_provider).toBe('legacy');
+      all('support-provider-save')[0].click();
+      action('use_ses').flush({ ...route, support_provider: 'ses' });
+      fixture.detectChanges();
+      expect(cmp.domains()[0].support_provider).toBe('ses');
+      expect(all('ses-domain-error')).toHaveLength(0);
+    });
+
+    it('offers only identity provisioning on non-provider domains', () => {
+      loadWith([{ ...route, mode: 'forward_in', managed_ses: ses }], []);
+      expect(all('ses-provision')).toHaveLength(1);
+      expect(all('ses-receiving')).toHaveLength(0);
+      expect(all('support-provider')).toHaveLength(0);
+    });
+
+    it('keeps rollback available when the domain loses verification', async () => {
+      const invalid = {
+        ...route,
+        verification: 'unverified' as const,
+        support_provider: 'managed_ses' as const,
+        managed_ses: { ...ses, receiving: true, status: 'pending' as const },
+      };
+      loadWith([invalid], []);
+      expect((all('ses-provision')[0] as HTMLButtonElement).disabled).toBe(true);
+      await selectSender('legacy');
+      action('use_legacy').flush({ ...invalid, support_provider: 'legacy' });
+      fixture.detectChanges();
+      all('ses-receiving')[0].click();
+      action('disable_receiving').flush({
+        ...invalid,
+        managed_ses: { ...invalid.managed_ses, receiving: false },
+        support_provider: 'legacy',
+      });
+      fixture.detectChanges();
+      expect(all('ses-identity')).toHaveLength(0);
+    });
+  });
 });

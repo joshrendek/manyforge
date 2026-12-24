@@ -27,6 +27,7 @@ export interface SendingProfile {
     hasCredentials: boolean;
     id: string;
     lastVerifiedAt: string | null;
+    managedSes?: boolean;
     mode: SendingProfileModeEnum;
     postalAddress: string | null;
     replyTo: string | null;

@@ -10,9 +10,10 @@ type sesWebhook struct {
 	NotificationType string `json:"notificationType"`
 	EventType        string `json:"eventType"`
 	Mail             struct {
-		MessageID   string   `json:"messageId"`
-		Timestamp   string   `json:"timestamp"`
-		Destination []string `json:"destination"`
+		Tags        map[string][]string `json:"tags"`
+		MessageID   string              `json:"messageId"`
+		Timestamp   string              `json:"timestamp"`
+		Destination []string            `json:"destination"`
 	} `json:"mail"`
 	Bounce struct {
 		BounceType        string `json:"bounceType"`
@@ -44,7 +45,7 @@ func (h *WebhookHandler) handleSES(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	wc, err := h.loadContext(r.Context(), profileID)
-	if err != nil || wc.provider != "ses" || wc.snsTopicARN == nil || h.SNS == nil {
+	if err != nil || wc.provider != "ses" || wc.managedSES || wc.snsTopicARN == nil || h.SNS == nil {
 		h.unauthorized(w)
 		return
 	}

@@ -37,8 +37,8 @@ import java.util.List;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.NONE, getterVisibility = JsonAutoDetect.Visibility.NONE, isGetterVisibility = JsonAutoDetect.Visibility.NONE, setterVisibility = JsonAutoDetect.Visibility.NONE)
-@JsonPropertyOrder({ "checks", "logo_storage" })
-@com.manyforge.sdk.ModelShape(required = { "checks",  }, nonNullable = { "checks", "logo_storage",  })
+@JsonPropertyOrder({ "checks", "logo_storage", "managed_ses" })
+@com.manyforge.sdk.ModelShape(required = { "checks",  }, nonNullable = { "checks", "logo_storage", "managed_ses",  })
 public class MailingSetup {
 
   @JsonProperty("checks")
@@ -54,11 +54,19 @@ public class MailingSetup {
   public MailingLogoStorage getLogoStorage() { return logoStorage.orElse(null); }
   public JsonNullable<MailingLogoStorage> logoStoragePresence() { return logoStorage; }
   public MailingSetup logoStorage(MailingLogoStorage value) { this.logoStorage = JsonNullable.of(value); return this; }
+
+  @JsonProperty("managed_ses")
+  private JsonNullable<Boolean> managedSes = JsonNullable.undefined();
+
+  public Boolean getManagedSes() { return managedSes.orElse(null); }
+  public JsonNullable<Boolean> managedSesPresence() { return managedSes; }
+  public MailingSetup managedSes(Boolean value) { this.managedSes = JsonNullable.of(value); return this; }
   public static Builder builder() { return new Builder(); }
   public static final class Builder {
     private final MailingSetup value = new MailingSetup();
     public Builder checks(List<MailingSetupCheck> field) { value.checks(field); return this; }
     public Builder logoStorage(MailingLogoStorage field) { value.logoStorage(field); return this; }
+    public Builder managedSes(Boolean field) { value.managedSes(field); return this; }
     public MailingSetup build() { return value; }
   }
 }

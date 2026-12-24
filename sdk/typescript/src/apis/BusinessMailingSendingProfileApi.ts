@@ -13,6 +13,7 @@
 // Focused OpenAPI Generator API template; native HTTP is owned by Transport.
 import { Resource, PaginationError, type Transport, type RequestOptions, type ByteStream, type Upload } from '../transport.js';
 import { decodeJSON, type JsonValue } from '../model-support.js';
+import type { ManagedSESSendingProfileInput } from '../models/ManagedSESSendingProfileInput.js';
 import type { SendingProfile } from '../models/SendingProfile.js';
 import type { SendingProfileInput } from '../models/SendingProfileInput.js';
 import type { TestSendInput } from '../models/TestSendInput.js';
@@ -31,6 +32,13 @@ export interface BusinessMailingSendingProfileGetParams {
 export interface BusinessMailingSendingProfileReplaceParams {
 
     body: SendingProfileInput;
+
+}
+
+
+export interface BusinessMailingSendingProfileReplaceManagedSesParams {
+
+    body: ManagedSESSendingProfileInput;
 
 }
 
@@ -92,6 +100,25 @@ export class BusinessMailingSendingProfileApi extends Resource {
             audience: 'management',
             body: params.body,
             bodySchema: {"$ref":"#/components/schemas/SendingProfileInput"},
+            contentType: 'application/json',
+
+            response: 'json',
+            responseSchema: {"$ref":"#/components/schemas/SendingProfile"},
+            decode: (text: string) => decodeJSON<SendingProfile>(text, {"$ref":"#/components/schemas/SendingProfile"}),
+        }, options);
+    }
+    replaceManagedSes(params: BusinessMailingSendingProfileReplaceManagedSesParams, options?: RequestOptions): Promise<SendingProfile> {
+        return this.transport.request({
+            operationId: 'putManagedSESSendingProfile',
+            method: 'PUT',
+            path: '/api/v1/businesses/{id}/mailing/sending-profile/managed-ses',
+            pathParams: { ...this.scope,  },
+            query: [],
+            headers: {  },
+            authenticated: true,
+            audience: 'management',
+            body: params.body,
+            bodySchema: {"$ref":"#/components/schemas/ManagedSESSendingProfileInput"},
             contentType: 'application/json',
 
             response: 'json',

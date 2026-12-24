@@ -112,9 +112,8 @@ func decodeGeneric(provider, remoteIP string, body []byte) (RawMessage, error) {
 		// recipient headers: first To address, falling back to the first Cc.
 		// ParsedEmail.Recipients is the union of header To then Cc, in order, so
 		// Recipients[0] is exactly that (To-first, Cc-fallback). This is a deliberate
-		// SINGLE-recipient extraction; multi-recipient / Cc-only / provider-specific
-		// routing (e.g. SES receipt.recipients) is a future per-provider-decoder
-		// enhancement — see the TODO in defaultDecoders.
+		// SINGLE-recipient extraction. The dedicated managed SES handler uses the
+		// signed receipt recipients instead of this generic adapter.
 		//
 		// security: MF-002-INGEST-SCOPE (no-oracle) is preserved — this only chooses a
 		// routing CANDIDATE from the header. resolve_inbound_address still gates on the

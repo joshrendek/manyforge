@@ -23,6 +23,7 @@ type SendingProfile struct {
 	HasCredentials      bool                         `json:"has_credentials"`
 	Id                  string                       `json:"id"`
 	LastVerifiedAt      Optional[time.Time]          `json:"last_verified_at,omitzero"`
+	ManagedSes          Optional[bool]               `json:"managed_ses,omitzero"`
 	Mode                SendingProfileMode           `json:"mode"`
 	PostalAddress       Optional[string]             `json:"postal_address,omitzero"`
 	ReplyTo             Optional[string]             `json:"reply_to,omitzero"`
@@ -67,7 +68,7 @@ func (o *SendingProfile) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	if err := nonNullFields(fields, "business_id", "created_at", "feedback_status", "from_email", "from_name", "has_credentials", "id", "mode", "status", "tenant_root_id", "updated_at"); err != nil {
+	if err := nonNullFields(fields, "business_id", "created_at", "feedback_status", "from_email", "from_name", "has_credentials", "id", "managed_ses", "mode", "status", "tenant_root_id", "updated_at"); err != nil {
 		return err
 	}
 	type plain SendingProfile

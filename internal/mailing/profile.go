@@ -79,6 +79,16 @@ func (s *Service) PutSendingProfile(ctx context.Context, principalID, businessID
 		(in.Mode == "resend" && in.SES != nil) || (in.Mode == "ses" && in.Resend != nil) {
 		return SendingProfile{}, validation("credentials must match the selected mode")
 	}
+	if in.ManagedSES {
+		m := s.ManagedSES
+		if m == nil || in.Mode != "ses" || in.SES != nil || in.SESRegion != nil || in.SESConfigurationSet != nil || in.SNSTopicARN != nil || in.EmailDomainID != nil {
+			return SendingProfile{}, validation("Managed SES requires an enabled instance and no provider credentials or overrides.")
+		}
+		in.SESRegion, in.SESConfigurationSet, in.SNSTopicARN = &m.Region, &m.ConfigurationSet, &m.TopicARN
+		if err := s.DB.WithPrincipal(ctx, principalID, func(tx pgx.Tx) error { return managedDomain(ctx, tx, businessID, email, m.Region) }); err != nil {
+			return SendingProfile{}, mapErr(err)
+		}
+	}
 	if in.Mode != "ses" && (in.SESRegion != nil || in.SESConfigurationSet != nil || in.SNSTopicARN != nil) {
 		return SendingProfile{}, validation("SES settings are only valid for SES mode")
 	}
@@ -108,7 +118,7 @@ func (s *Service) PutSendingProfile(ctx context.Context, principalID, businessID
 	if err != nil {
 		return SendingProfile{}, validation("invalid credentials")
 	}
-	lease, err := s.claimResendMutation(ctx, principalID, businessID, replacementAPIKey)
+	lease, err := s.claimResendMutation(ctx, principalID, businessID, replacementAPIKey, in.Mode != "resend")
 	if err != nil {
 		return SendingProfile{}, err
 	}
@@ -168,6 +178,10 @@ func (s *Service) PutSendingProfile(ctx context.Context, principalID, businessID
 				return validation("from_email must use the selected verified domain")
 			}
 			domainRef = pgUUIDPtr(in.EmailDomainID)
+		} else if in.ManagedSES {
+			if err := managedDomain(ctx, tx, businessID, email, *in.SESRegion); err != nil {
+				return err
+			}
 		} else {
 			if in.EmailDomainID != nil {
 				return validation("email_domain_id is only valid for relay")
@@ -176,7 +190,7 @@ func (s *Service) PutSendingProfile(ctx context.Context, principalID, businessID
 				return validation("resend credentials are required")
 			}
 			if in.Mode == "ses" {
-				if in.SES == nil && (!hasExisting || existing.Mode != dbgen.MailingSendModeSes) {
+				if in.SES == nil && (!hasExisting || existing.ManagedSes || existing.Mode != dbgen.MailingSendModeSes) {
 					return validation("SES credentials are required")
 				}
 				if in.SESRegion == nil || strings.TrimSpace(*in.SESRegion) == "" {
@@ -198,7 +212,7 @@ func (s *Service) PutSendingProfile(ctx context.Context, principalID, businessID
 				return validation("provider credentials are required")
 			}
 		}
-		params := dbgen.UpdateMailingSendingProfileParams{
+		params := dbgen.UpdateMailingSendingProfileParams{ManagedSes: in.ManagedSES,
 			BusinessID: businessID, TenantRootID: root,
 			Mode: dbgen.MailingSendMode(in.Mode), FromEmail: in.FromEmail,
 			FromName: in.FromName, ReplyTo: in.ReplyTo,
@@ -217,7 +231,7 @@ func (s *Service) PutSendingProfile(ctx context.Context, principalID, businessID
 				ReplyTo: params.ReplyTo, PostalAddress: params.PostalAddress,
 				EmailDomainID: params.EmailDomainID, SecretRef: params.SecretRef,
 				SesRegion: params.SesRegion, SesConfigurationSet: params.SesConfigurationSet,
-				SnsTopicArn: params.SnsTopicArn,
+				SnsTopicArn: params.SnsTopicArn, ManagedSes: params.ManagedSes,
 			})
 		}
 		if err != nil {
@@ -252,7 +266,7 @@ func (s *Service) PutSendingProfile(ctx context.Context, principalID, businessID
 }
 
 func (s *Service) DeleteSendingProfile(ctx context.Context, principalID, businessID uuid.UUID) error {
-	lease, err := s.claimResendMutation(ctx, principalID, businessID, "")
+	lease, err := s.claimResendMutation(ctx, principalID, businessID, "", true)
 	if err != nil {
 		return err
 	}
@@ -310,7 +324,7 @@ func (s *Service) DeleteSendingProfile(ctx context.Context, principalID, busines
 }
 
 func (s *Service) claimResendMutation(
-	ctx context.Context, principalID, businessID uuid.UUID, replacementAPIKey string,
+	ctx context.Context, principalID, businessID uuid.UUID, replacementAPIKey string, leaving bool,
 ) (*resendOperationLease, error) {
 	var lease *resendOperationLease
 	err := s.DB.WithPrincipal(ctx, principalID, func(tx pgx.Tx) error {
@@ -327,6 +341,22 @@ func (s *Service) claimResendMutation(
 		}
 		if err != nil || row.Mode != dbgen.MailingSendModeResend {
 			return err
+		}
+		if leaving {
+			var dependent bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (
+                SELECT 1 FROM email_domain ed
+                JOIN inbound_address ia ON ia.email_domain_id=ed.id
+                  AND ia.business_id=ed.business_id AND ia.tenant_root_id=ed.tenant_root_id
+                WHERE ed.business_id=$1 AND ed.tenant_root_id=$2 AND ed.mode='provider_route'
+                  AND ed.verified_at IS NOT NULL AND ia.kind='custom'
+                  AND (ed.support_provider='legacy' OR ed.ses_receiving_at IS NULL)
+            )`, businessID, root).Scan(&dependent); err != nil {
+				return err
+			}
+			if dependent {
+				return validation("Move support receiving and replies off Resend before you change the sending profile.")
+			}
 		}
 		if s.Vault == nil || !row.SecretRef.Valid {
 			return validation("mailing credential storage is not configured")
@@ -431,6 +461,10 @@ func (s *Service) releaseResendMutation(
 }
 
 func toSendingProfile(r dbgen.MailingSendingProfile) SendingProfile {
+	if r.ManagedSes {
+		r.SesConfigurationSet = nil
+		r.SnsTopicArn = nil
+	}
 	return SendingProfile{
 		ID: r.ID, BusinessID: r.BusinessID, TenantRootID: r.TenantRootID,
 		Mode: string(r.Mode), FromEmail: r.FromEmail, FromName: r.FromName,
@@ -440,7 +474,7 @@ func toSendingProfile(r dbgen.MailingSendingProfile) SendingProfile {
 		Status: r.Status, LastVerifiedAt: timePtr(r.LastVerifiedAt),
 		VerifyError: r.VerifyError, FeedbackStatus: r.FeedbackStatus,
 		FeedbackError: r.FeedbackError, FeedbackConfirmedAt: timePtr(r.FeedbackConfirmedAt),
-		HasCredentials: r.SecretRef.Valid, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+		ManagedSES: r.ManagedSes, HasCredentials: r.SecretRef.Valid, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
 }
 
@@ -475,6 +509,22 @@ func validateSESFeedbackConfiguration(region, configurationSet, topicARN *string
 		}
 	default:
 		return validation("sns_topic_arn partition is unsupported")
+	}
+	return nil
+}
+
+func managedDomain(ctx context.Context, tx pgx.Tx, businessID uuid.UUID, email, region string) error {
+	var owned bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS (
+        SELECT 1 FROM email_domain WHERE business_id=$1 AND domain=split_part($2,'@',2)::citext
+          AND verified_at IS NOT NULL AND ses_region=$3 AND ses_ready_at IS NOT NULL
+        FOR SHARE
+    )`, businessID, email, region).Scan(&owned)
+	if err != nil {
+		return err
+	}
+	if !owned {
+		return validation("Use a verified managed SES domain for this business.")
 	}
 	return nil
 }

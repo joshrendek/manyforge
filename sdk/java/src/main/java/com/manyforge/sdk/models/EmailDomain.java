@@ -31,6 +31,7 @@ import com.manyforge.sdk.models.DnsRecordState;
 import com.manyforge.sdk.models.EmailDomainDnsChallenge;
 import com.manyforge.sdk.models.EmailDomainMode;
 import com.manyforge.sdk.models.EmailDomainVerification;
+import com.manyforge.sdk.models.ManagedSESDomain;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.UUID;
@@ -39,8 +40,8 @@ import java.util.UUID;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.NONE, getterVisibility = JsonAutoDetect.Visibility.NONE, isGetterVisibility = JsonAutoDetect.Visibility.NONE, setterVisibility = JsonAutoDetect.Visibility.NONE)
-@JsonPropertyOrder({ "business_id", "created_at", "dkim_state", "dns_challenge", "domain", "id", "mode", "spf_state", "tenant_root_id", "verification", "verified_at" })
-@com.manyforge.sdk.ModelShape(required = { "business_id", "created_at", "dkim_state", "dns_challenge", "domain", "id", "mode", "spf_state", "tenant_root_id", "verification", "verified_at",  }, nonNullable = { "business_id", "created_at", "dkim_state", "dns_challenge", "domain", "id", "mode", "spf_state", "tenant_root_id", "verification",  })
+@JsonPropertyOrder({ "business_id", "created_at", "dkim_state", "dns_challenge", "domain", "id", "managed_ses", "mode", "spf_state", "support_provider", "tenant_root_id", "verification", "verified_at" })
+@com.manyforge.sdk.ModelShape(required = { "business_id", "created_at", "dkim_state", "dns_challenge", "domain", "id", "mode", "spf_state", "tenant_root_id", "verification", "verified_at",  }, nonNullable = { "business_id", "created_at", "dkim_state", "dns_challenge", "domain", "id", "managed_ses", "mode", "spf_state", "support_provider", "tenant_root_id", "verification",  })
 public class EmailDomain {
 
   @JsonProperty("business_id")
@@ -85,6 +86,13 @@ public class EmailDomain {
   public JsonNullable<UUID> idPresence() { return id; }
   public EmailDomain id(UUID value) { this.id = JsonNullable.of(value); return this; }
 
+  @JsonProperty("managed_ses")
+  private JsonNullable<ManagedSESDomain> managedSes = JsonNullable.undefined();
+
+  public ManagedSESDomain getManagedSes() { return managedSes.orElse(null); }
+  public JsonNullable<ManagedSESDomain> managedSesPresence() { return managedSes; }
+  public EmailDomain managedSes(ManagedSESDomain value) { this.managedSes = JsonNullable.of(value); return this; }
+
   @JsonProperty("mode")
   private JsonNullable<EmailDomainMode> mode = JsonNullable.undefined();
 
@@ -98,6 +106,35 @@ public class EmailDomain {
   public DnsRecordState getSpfState() { return spfState.orElse(null); }
   public JsonNullable<DnsRecordState> spfStatePresence() { return spfState; }
   public EmailDomain spfState(DnsRecordState value) { this.spfState = JsonNullable.of(value); return this; }
+@JsonDeserialize(using = SupportProviderEnum.Deserializer.class)
+public static final class SupportProviderEnum {
+
+  public static final SupportProviderEnum LEGACY = new SupportProviderEnum("legacy");
+
+  public static final SupportProviderEnum SES = new SupportProviderEnum("ses");
+
+  public static final SupportProviderEnum MANAGED_SES = new SupportProviderEnum("managed_ses");
+
+  private final String value;
+  @JsonCreator(mode = JsonCreator.Mode.DELEGATING) public SupportProviderEnum(String value) { this.value = value; }
+  @JsonValue public String getValue() { return value; }
+  public static SupportProviderEnum fromValue(String value) { return new SupportProviderEnum(value); }
+  @Override public String toString() { return String.valueOf(value); }
+  @Override public boolean equals(Object other) { return other instanceof SupportProviderEnum e && Objects.equals(value, e.value); }
+  @Override public int hashCode() { return Objects.hashCode(value); }
+  public static final class Deserializer extends JsonDeserializer<SupportProviderEnum> {
+    @Override public SupportProviderEnum deserialize(JsonParser parser, DeserializationContext context) throws IOException {
+      return new SupportProviderEnum(context.readValue(parser, String.class));
+    }
+  }
+}
+
+  @JsonProperty("support_provider")
+  private JsonNullable<SupportProviderEnum> supportProvider = JsonNullable.undefined();
+
+  public SupportProviderEnum getSupportProvider() { return supportProvider.orElse(null); }
+  public JsonNullable<SupportProviderEnum> supportProviderPresence() { return supportProvider; }
+  public EmailDomain supportProvider(SupportProviderEnum value) { this.supportProvider = JsonNullable.of(value); return this; }
 
   @JsonProperty("tenant_root_id")
   private JsonNullable<UUID> tenantRootId = JsonNullable.undefined();
@@ -128,8 +165,10 @@ public class EmailDomain {
     public Builder dnsChallenge(EmailDomainDnsChallenge field) { value.dnsChallenge(field); return this; }
     public Builder domain(String field) { value.domain(field); return this; }
     public Builder id(UUID field) { value.id(field); return this; }
+    public Builder managedSes(ManagedSESDomain field) { value.managedSes(field); return this; }
     public Builder mode(EmailDomainMode field) { value.mode(field); return this; }
     public Builder spfState(DnsRecordState field) { value.spfState(field); return this; }
+    public Builder supportProvider(SupportProviderEnum field) { value.supportProvider(field); return this; }
     public Builder tenantRootId(UUID field) { value.tenantRootId(field); return this; }
     public Builder verification(EmailDomainVerification field) { value.verification(field); return this; }
     public Builder verifiedAt(OffsetDateTime field) { value.verifiedAt(field); return this; }

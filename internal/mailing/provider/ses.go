@@ -31,6 +31,7 @@ type STSAPI interface {
 
 // SES delivers raw MIME and verifies both the configured identity and account.
 type SES struct {
+	Tags              []types.MessageTag
 	Client            SESAPI
 	Identity          STSAPI
 	FromEmail         string
@@ -95,7 +96,7 @@ func (s *SES) Send(ctx context.Context, mail notify.Mail) (SendResult, error) {
 	if err != nil {
 		return SendResult{}, err
 	}
-	input := &sesv2.SendEmailInput{
+	input := &sesv2.SendEmailInput{EmailTags: s.Tags,
 		Content: &types.EmailContent{Raw: &types.RawMessage{Data: raw}},
 	}
 	if s.ConfigurationSet != "" {

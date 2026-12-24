@@ -925,7 +925,7 @@ type Querier interface {
 	// SetInboundAddressSendAs sets (or, with a NULL send_as, clears) a custom
 	// address's "send replies as" override (spec 017 addendum). The domain rule is
 	// enforced in this single statement: a non-NULL send_as must be on the domain of
-	// the SAME business's verified Resend sending profile from_email. Zero rows ⇒ the
+	// a verified sender for the same business and selected provider. Zero rows ⇒ the
 	// address is unknown/foreign/system or the domain does not qualify; the service
 	// tells the two apart from its prior locked read.
 	SetInboundAddressSendAs(ctx context.Context, arg SetInboundAddressSendAsParams) (InboundAddress, error)

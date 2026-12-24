@@ -22,6 +22,20 @@ type BusinessInboxEmailDomainsResource struct {
 	binding   string
 }
 
+// ConfigureSes invokes InboxEmailDomainsConfigureSes.
+func (r *BusinessInboxEmailDomainsResource) ConfigureSes(ctx context.Context, did string, body ConfigureSESDomain, options ...RequestOption) (EmailDomain, error) {
+	path := "/api/v1/businesses/{id}/email-domains/{did}/ses"
+	path = strings.ReplaceAll(path, "{"+"id"+"}", url.PathEscape(fmt.Sprint(r.binding)))
+	path = strings.ReplaceAll(path, "{"+"did"+"}", url.PathEscape(fmt.Sprint(did)))
+	request := Request{OperationID: "InboxEmailDomainsConfigureSes", Method: "POST", Path: path, Query: url.Values{}, Headers: map[string]string{}, Authenticated: true, Audience: "management", Signing: "", BodyKey: ""}
+	request.Body = body
+
+	var result EmailDomain
+	err := r.transport.Do(ctx, request, &result, options...)
+	return result, err
+
+}
+
 // Create invokes InboxEmailDomainsCreate.
 func (r *BusinessInboxEmailDomainsResource) Create(ctx context.Context, body CreateEmailDomain, options ...RequestOption) (EmailDomain, error) {
 	path := "/api/v1/businesses/{id}/email-domains"

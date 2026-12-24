@@ -17,6 +17,7 @@ import type { EmailDomainDnsChallenge } from './EmailDomainDnsChallenge.js';
 import type { EmailDomainMode } from './EmailDomainMode.js';
 import type { EmailDomainVerification } from './EmailDomainVerification.js';
 import type { DnsRecordState } from './DnsRecordState.js';
+import type { ManagedSESDomain } from './ManagedSESDomain.js';
 
 
 export interface EmailDomain {
@@ -26,12 +27,22 @@ export interface EmailDomain {
     dnsChallenge: EmailDomainDnsChallenge;
     domain: string;
     id: string;
+    managedSes?: ManagedSESDomain;
     mode: EmailDomainMode;
     spfState: DnsRecordState;
+    supportProvider?: EmailDomainSupportProviderEnum;
     tenantRootId: string;
     verification: EmailDomainVerification;
     verifiedAt: string | null;
 }
+
+export const EmailDomainSupportProviderEnum = {
+    Legacy: 'legacy',
+    Ses: 'ses',
+    ManagedSes: 'managed_ses',
+
+} as const;
+export type EmailDomainSupportProviderEnum = typeof EmailDomainSupportProviderEnum[keyof typeof EmailDomainSupportProviderEnum] | (string & {});
 
 
 

@@ -57,6 +57,19 @@ func (r *BusinessMailingSendingProfileResource) Replace(ctx context.Context, bod
 
 }
 
+// ReplaceManagedSes invokes putManagedSESSendingProfile.
+func (r *BusinessMailingSendingProfileResource) ReplaceManagedSes(ctx context.Context, body ManagedSESSendingProfileInput, options ...RequestOption) (SendingProfile, error) {
+	path := "/api/v1/businesses/{id}/mailing/sending-profile/managed-ses"
+	path = strings.ReplaceAll(path, "{"+"id"+"}", url.PathEscape(fmt.Sprint(r.binding)))
+	request := Request{OperationID: "putManagedSESSendingProfile", Method: "PUT", Path: path, Query: url.Values{}, Headers: map[string]string{}, Authenticated: true, Audience: "management", Signing: "", BodyKey: ""}
+	request.Body = body
+
+	var result SendingProfile
+	err := r.transport.Do(ctx, request, &result, options...)
+	return result, err
+
+}
+
 // TestSend invokes testMailingSendingProfile.
 func (r *BusinessMailingSendingProfileResource) TestSend(ctx context.Context, body TestSendInput, options ...RequestOption) error {
 	path := "/api/v1/businesses/{id}/mailing/sending-profile/test-send"

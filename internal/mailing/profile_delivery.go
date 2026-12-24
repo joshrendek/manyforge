@@ -117,6 +117,9 @@ func (s *Service) VerifySendingProfile(ctx context.Context, principalID, busines
 			feedbackStatus, feedbackMessage = "error", message
 		}
 	case "ses":
+		if profile.ManagedSES && verifyErr == nil {
+			feedbackStatus = "ready"
+		}
 		if feedbackStatus != "ready" {
 			feedbackStatus = "pending"
 		}
@@ -129,6 +132,13 @@ func (s *Service) VerifySendingProfile(ctx context.Context, principalID, busines
 	err = s.DB.WithPrincipal(ctx, principalID, func(tx pgx.Tx) error {
 		if err := requireSendingProfileVerification(ctx, tx, principalID, businessID, profile.TenantRootID); err != nil {
 			return err
+		}
+		// DNS ownership can change during the provider call. Lock the
+		// current proof until the profile update commits.
+		if profile.ManagedSES && verifyErr == nil {
+			if err := managedDomain(ctx, tx, businessID, providerProfile.FromEmail, providerProfile.SESRegion); err != nil {
+				return err
+			}
 		}
 		row, err := dbgen.New(tx).SetMailingSendingProfileVerification(ctx, dbgen.SetMailingSendingProfileVerificationParams{
 			Status: status, VerifyError: message,
@@ -425,6 +435,12 @@ func (s *Service) loadProviderProfile(ctx context.Context, principalID, business
 		if err != nil {
 			return err
 		}
+		if row.ManagedSes {
+			if s.ManagedSES == nil {
+				return mailprovider.ErrSESConfiguration
+			}
+			return managedDomain(ctx, tx, businessID, row.FromEmail, s.ManagedSES.Region)
+		}
 		if row.SecretRef.Valid {
 			if s.Vault == nil {
 				return mailprovider.ErrCredentialStorage
@@ -466,6 +482,10 @@ func (s *Service) loadProviderProfile(ctx context.Context, principalID, business
 		}
 		p.ResendAPIKey = creds.APIKey
 	case dbgen.MailingSendModeSes:
+		if row.ManagedSes {
+			p.ManagedSES = true
+			break
+		}
 		var creds SESCredentials
 		if err := json.Unmarshal(credential, &creds); err != nil ||
 			strings.TrimSpace(creds.AccessKeyID) == "" || strings.TrimSpace(creds.SecretAccessKey) == "" {

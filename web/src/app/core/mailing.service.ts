@@ -112,6 +112,7 @@ export interface MailingLogoStorage {
 }
 
 export interface MailingSetup {
+  managed_ses?: boolean;
   checks: MailingSetupCheck[];
   logo_storage?: MailingLogoStorage;
 }
@@ -121,6 +122,7 @@ export interface MailingSendingProfile {
   business_id: string;
   tenant_root_id: string;
   mode: MailingSendingMode;
+  managed_ses?: boolean;
   from_email: string;
   from_name: string;
   reply_to: string | null;
@@ -142,6 +144,7 @@ export interface MailingSendingProfile {
 
 export interface MailingSendingProfileInput {
   mode: MailingSendingMode;
+  managed_ses?: boolean;
   from_email: string;
   from_name: string;
   reply_to?: string | null;
@@ -513,6 +516,13 @@ export class MailingService {
     businessId: string,
     body: MailingSendingProfileInput,
   ): Observable<MailingSendingProfile> {
+    if (body.managed_ses) {
+      const { from_email, from_name, reply_to, postal_address } = body;
+      return this.http.put<MailingSendingProfile>(
+        `${this.base(businessId)}/sending-profile/managed-ses`,
+        { from_email, from_name, reply_to, postal_address },
+      );
+    }
     return this.http.put<MailingSendingProfile>(`${this.base(businessId)}/sending-profile`, body);
   }
 

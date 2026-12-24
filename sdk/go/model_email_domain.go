@@ -12,17 +12,19 @@ package manyforge
 import "time"
 
 type EmailDomain struct {
-	BusinessId   string                  `json:"business_id"`
-	CreatedAt    time.Time               `json:"created_at"`
-	DkimState    DnsRecordState          `json:"dkim_state"`
-	DnsChallenge EmailDomainDnsChallenge `json:"dns_challenge"`
-	Domain       string                  `json:"domain"`
-	Id           string                  `json:"id"`
-	Mode         EmailDomainMode         `json:"mode"`
-	SpfState     DnsRecordState          `json:"spf_state"`
-	TenantRootId string                  `json:"tenant_root_id"`
-	Verification EmailDomainVerification `json:"verification"`
-	VerifiedAt   Optional[time.Time]     `json:"verified_at,omitzero"`
+	BusinessId      string                               `json:"business_id"`
+	CreatedAt       time.Time                            `json:"created_at"`
+	DkimState       DnsRecordState                       `json:"dkim_state"`
+	DnsChallenge    EmailDomainDnsChallenge              `json:"dns_challenge"`
+	Domain          string                               `json:"domain"`
+	Id              string                               `json:"id"`
+	ManagedSes      Optional[ManagedSESDomain]           `json:"managed_ses,omitzero"`
+	Mode            EmailDomainMode                      `json:"mode"`
+	SpfState        DnsRecordState                       `json:"spf_state"`
+	SupportProvider Optional[EmailDomainSupportProvider] `json:"support_provider,omitzero"`
+	TenantRootId    string                               `json:"tenant_root_id"`
+	Verification    EmailDomainVerification              `json:"verification"`
+	VerifiedAt      Optional[time.Time]                  `json:"verified_at,omitzero"`
 }
 
 // NewEmailDomain assigns only the supplied required fields, never schema defaults.
@@ -47,7 +49,7 @@ func (o *EmailDomain) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	if err := nonNullFields(fields, "business_id", "created_at", "dkim_state", "dns_challenge", "domain", "id", "mode", "spf_state", "tenant_root_id", "verification"); err != nil {
+	if err := nonNullFields(fields, "business_id", "created_at", "dkim_state", "dns_challenge", "domain", "id", "managed_ses", "mode", "spf_state", "support_provider", "tenant_root_id", "verification"); err != nil {
 		return err
 	}
 	type plain EmailDomain

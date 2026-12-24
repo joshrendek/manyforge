@@ -20,6 +20,7 @@ from pydantic import Field, StrictStr
 from typing import Optional
 from typing_extensions import Annotated
 from uuid import UUID
+from manyforge.models.configure_ses_domain import ConfigureSESDomain
 from manyforge.models.create_email_domain import CreateEmailDomain
 from manyforge.models.email_domain import EmailDomain
 from manyforge.models.email_domain_page import EmailDomainPage
@@ -30,6 +31,42 @@ class BusinessInboxEmailDomainsResource:
     def __init__(self, transport: SyncTransport, bindings: Mapping[str, str] | None = None) -> None:
         self._transport = transport
         self._bindings = dict(bindings or {})
+
+    def configure_ses(
+        self,
+        *,
+
+        did: UUID,
+
+        configure_ses_domain: ConfigureSESDomain,
+
+        request_options: RequestOptions | None = None,
+    ) -> EmailDomain:
+        request = Request(
+            operation_id="InboxEmailDomainsConfigureSes",
+            method="POST",
+            path="/api/v1/businesses/{id}/email-domains/{did}/ses",
+            authenticated=True,
+            response=TypeAdapter(EmailDomain),
+            path_parameters={
+                "id": self._bindings["id"],
+                "did": did,
+            },
+            query=(
+            ),
+            headers={
+            },
+            body=configure_ses_domain,
+            form={
+            },
+
+            content_type="application/json",
+
+
+            accept="application/json",
+
+        )
+        return self._transport.request(request, request_options=request_options)
 
     def create(
         self,
@@ -165,6 +202,42 @@ class AsyncBusinessInboxEmailDomainsResource:
     def __init__(self, transport: AsyncTransport, bindings: Mapping[str, str] | None = None) -> None:
         self._transport = transport
         self._bindings = dict(bindings or {})
+
+    async def configure_ses(
+        self,
+        *,
+
+        did: UUID,
+
+        configure_ses_domain: ConfigureSESDomain,
+
+        request_options: RequestOptions | None = None,
+    ) -> EmailDomain:
+        request = Request(
+            operation_id="InboxEmailDomainsConfigureSes",
+            method="POST",
+            path="/api/v1/businesses/{id}/email-domains/{did}/ses",
+            authenticated=True,
+            response=TypeAdapter(EmailDomain),
+            path_parameters={
+                "id": self._bindings["id"],
+                "did": did,
+            },
+            query=(
+            ),
+            headers={
+            },
+            body=configure_ses_domain,
+            form={
+            },
+
+            content_type="application/json",
+
+
+            accept="application/json",
+
+        )
+        return await self._transport.request(request, request_options=request_options)
 
     async def create(
         self,

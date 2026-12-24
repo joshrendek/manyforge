@@ -51,9 +51,11 @@ type KeySealer interface {
 // other-business / unauthorized all collapse to ErrNotFound (404, no existence
 // oracle). Each mutation writes an audit.Entry in the SAME transaction (FR-014).
 type IdentityService struct {
-	DB       *db.DB
-	Resolver TXTResolver
-	Sealer   KeySealer
+	SES       SESIdentityAPI
+	SESRegion string
+	DB        *db.DB
+	Resolver  TXTResolver
+	Sealer    KeySealer
 
 	// SystemMailHost is the platform mail host advised in the SPF/MX hints. Empty ⇒
 	// the package default (a sensible advisory constant); these hints are advisory
@@ -86,17 +88,19 @@ type Pagination struct {
 // EmailDomain is the API view of a custom domain / sending identity. JSON field
 // names match the openapi.yaml EmailDomain schema exactly.
 type EmailDomain struct {
-	ID           uuid.UUID    `json:"id"`
-	BusinessID   uuid.UUID    `json:"business_id"`
-	TenantRootID uuid.UUID    `json:"tenant_root_id"`
-	Domain       string       `json:"domain"`
-	Mode         string       `json:"mode"`
-	Verification string       `json:"verification"` // derived: verified_at==nil → "unverified" else "verified"
-	VerifiedAt   *time.Time   `json:"verified_at"`
-	DKIMState    string       `json:"dkim_state"` // unknown|pending|pass|fail
-	SPFState     string       `json:"spf_state"`
-	DNSChallenge DNSChallenge `json:"dns_challenge"`
-	CreatedAt    time.Time    `json:"created_at"`
+	SupportProvider string            `json:"support_provider"`
+	ManagedSES      *ManagedSESDomain `json:"managed_ses,omitempty"`
+	ID              uuid.UUID         `json:"id"`
+	BusinessID      uuid.UUID         `json:"business_id"`
+	TenantRootID    uuid.UUID         `json:"tenant_root_id"`
+	Domain          string            `json:"domain"`
+	Mode            string            `json:"mode"`
+	Verification    string            `json:"verification"` // derived: verified_at==nil → "unverified" else "verified"
+	VerifiedAt      *time.Time        `json:"verified_at"`
+	DKIMState       string            `json:"dkim_state"` // unknown|pending|pass|fail
+	SPFState        string            `json:"spf_state"`
+	DNSChallenge    DNSChallenge      `json:"dns_challenge"`
+	CreatedAt       time.Time         `json:"created_at"`
 }
 
 // DNSChallenge is the set of records an operator publishes to prove ownership and
@@ -305,7 +309,7 @@ func (s *IdentityService) dkimStateForList(r dbgen.EmailDomain) string {
 }
 
 // dkimStateForMode reports ManyForge's DKIM probe as informational ("unknown")
-// for a Resend-received provider_route domain: Resend signs that mail, so
+// for a provider_route domain: the provider signs that mail, so
 // ManyForge's own selector is never published there (spec 017 R8).
 func dkimStateForMode(mode dbgen.EmailDomainMode, computed string) string {
 	if mode == dbgen.EmailDomainModeProviderRoute {
@@ -481,7 +485,7 @@ func validSendAs(v string) bool {
 // SetInboundAddressSendAs sets or clears (sendAs nil or blank) a custom inbound
 // address's "send replies as" override (spec 017 addendum). Agent replies then go
 // out From send_as while Reply-To stays on the inbound address. A send_as must be
-// on the domain of the business's verified Resend sending profile; that rule is
+// on a verified domain for this business and its selected provider. The rule is
 // enforced in the UPDATE itself, so a profile change cannot race the check. The
 // prior value is read under a row lock and audited with the new one in the same tx.
 // Unknown/foreign address → 404; system address or a non-qualifying domain → 400.
@@ -515,7 +519,7 @@ func (s *IdentityService) SetInboundAddressSendAs(ctx context.Context, principal
 		})
 		if errors.Is(uerr, pgx.ErrNoRows) {
 			// The row is locked and custom, so only the domain predicate can miss.
-			return errValidation("send_as must be on the domain of the verified Resend sending profile")
+			return errValidation("send_as must use a verified domain for this business and support provider")
 		}
 		if uerr != nil {
 			return uerr
@@ -617,6 +621,7 @@ func (s *IdentityService) toEmailDomain(r dbgen.EmailDomain, dkimState string) E
 	}
 
 	return EmailDomain{
+		SupportProvider: r.SupportProvider, ManagedSES: s.sesDomain(r),
 		ID:           r.ID,
 		BusinessID:   r.BusinessID,
 		TenantRootID: r.TenantRootID,

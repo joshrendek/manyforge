@@ -12,6 +12,7 @@ package manyforge
 type MailingSetup struct {
 	Checks      []MailingSetupCheck          `json:"checks"`
 	LogoStorage Optional[MailingLogoStorage] `json:"logo_storage,omitzero"`
+	ManagedSes  Optional[bool]               `json:"managed_ses,omitzero"`
 }
 
 // NewMailingSetup assigns only the supplied required fields, never schema defaults.
@@ -26,7 +27,7 @@ func (o *MailingSetup) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return err
 	}
-	if err := nonNullFields(fields, "checks", "logo_storage"); err != nil {
+	if err := nonNullFields(fields, "checks", "logo_storage", "managed_ses"); err != nil {
 		return err
 	}
 	type plain MailingSetup

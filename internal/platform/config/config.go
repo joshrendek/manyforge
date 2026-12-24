@@ -31,6 +31,7 @@ var mailingMessageDomainPattern = regexp.MustCompile(`^[a-z0-9.-]+$`)
 
 // Config holds runtime configuration.
 type Config struct {
+	ManagedSES       ManagedSES
 	Environment      string        // development or production
 	Addr             string        // HTTP listen address
 	DatabaseURL      string        // PostgreSQL DSN for the app role (non-superuser, non-BYPASSRLS)
@@ -465,6 +466,9 @@ func Load() (Config, error) {
 	if cfg.MailingMasterKey, err = envKey32("MANYFORGE_MAILING_MASTER_KEY"); err != nil {
 		return Config{}, fmt.Errorf("MANYFORGE_MAILING_MASTER_KEY: %w", err)
 	}
+	if cfg.ManagedSES, err = loadManagedSES(); err != nil {
+		return Config{}, err
+	}
 	if cfg.MailingRateRPS, err = envFloat("MANYFORGE_MAILING_RATE_RPS", 10); err != nil || cfg.MailingRateRPS <= 0 {
 		return Config{}, fmt.Errorf("MANYFORGE_MAILING_RATE_RPS: must be a positive number")
 	}
@@ -617,6 +621,10 @@ func Load() (Config, error) {
 // it unset; the serve path then installs an ephemeral random key via
 // EnsureReplyTokenKey so nothing ever signs or verifies with an empty key.
 func (cfg Config) ValidateServe() error {
+	if cfg.ManagedSES.Region != "" && (len(cfg.MailingMasterKey) == 0 || len(cfg.DKIMMasterKey) == 0) {
+		return fmt.Errorf("managed SES requires the mailing and DKIM master keys")
+	}
+
 	if cfg.Environment == "production" && len(bytes.TrimSpace(cfg.InboundReplyTokenSecret)) == 0 {
 		return errors.New("MANYFORGE_INBOUND_REPLY_TOKEN_SECRET: required in production")
 	}

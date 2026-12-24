@@ -13,6 +13,7 @@ import (
 // SMTP and its DKIM key are prerequisites only for the relay provider. Blob storage
 // gates only the optional brand logo and is required for no provider.
 type SetupConfig struct {
+	ManagedSES           bool
 	OutboundMailDisabled bool
 	MailingKeyConfigured bool
 	PublicBaseURL        string
@@ -39,6 +40,7 @@ type LogoStorageStatus struct {
 }
 
 type SetupStatus struct {
+	ManagedSES  bool              `json:"managed_ses"`
 	Checks      []SetupCheck      `json:"checks"`
 	LogoStorage LogoStorageStatus `json:"logo_storage"`
 }
@@ -69,7 +71,7 @@ func NewSetupHandler(cfg SetupConfig) *SetupHandler {
 	if !logoStorage.Ready {
 		logoStorage.Action = "Ask an instance administrator to set MANYFORGE_BLOB_URL to a file:// or s3:// bucket and roll out the release."
 	}
-	return &SetupHandler{status: SetupStatus{LogoStorage: logoStorage, Checks: []SetupCheck{
+	return &SetupHandler{status: SetupStatus{ManagedSES: cfg.ManagedSES, LogoStorage: logoStorage, Checks: []SetupCheck{
 		check("outbound_enabled", "Outbound mail enabled", !cfg.OutboundMailDisabled,
 			"The instance-wide outbound switch controls every provider, including Resend and SES.",
 			"Ask an instance administrator to set MANYFORGE_OUTBOUND_MAIL_DISABLED=false (Helm: outboundMailDisabled: false) and roll out the release. Then configure and verify the selected provider.", all),

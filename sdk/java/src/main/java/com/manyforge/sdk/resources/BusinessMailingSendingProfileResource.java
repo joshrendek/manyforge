@@ -20,6 +20,7 @@ import java.io.InputStream;
 import java.time.*;
 import java.math.BigDecimal;
 import com.manyforge.sdk.models.Error;
+import com.manyforge.sdk.models.ManagedSESSendingProfileInput;
 import com.manyforge.sdk.models.SendingProfile;
 import com.manyforge.sdk.models.SendingProfileInput;
 import com.manyforge.sdk.models.TestSendInput;
@@ -132,6 +133,46 @@ public class BusinessMailingSendingProfileResource {
   public SendingProfile replace(BusinessMailingSendingProfileReplaceParams params, RequestOptions options) { return transport.send(replaceRequest(params), options); }
   public CompletableFuture<SendingProfile> replaceAsync(BusinessMailingSendingProfileReplaceParams params) { return replaceAsync(params, RequestOptions.DEFAULT); }
   public CompletableFuture<SendingProfile> replaceAsync(BusinessMailingSendingProfileReplaceParams params, RequestOptions options) { return transport.sendAsync(replaceRequest(params), options); }
+
+  public static final class BusinessMailingSendingProfileReplaceManagedSesParams {
+
+    private final ManagedSESSendingProfileInput managedSESSendingProfileInput;
+
+    private BusinessMailingSendingProfileReplaceManagedSesParams(Builder builder) {
+
+      this.managedSESSendingProfileInput = builder.managedSESSendingProfileInput;
+
+    }
+    public static Builder builder() { return new Builder(); }
+    public Builder toBuilder() {
+      Builder builder = new Builder();
+
+      builder.managedSESSendingProfileInput = managedSESSendingProfileInput;
+
+      return builder;
+    }
+    public static final class Builder {
+
+      private ManagedSESSendingProfileInput managedSESSendingProfileInput;
+      public Builder managedSESSendingProfileInput(ManagedSESSendingProfileInput value) { this.managedSESSendingProfileInput = value; return this; }
+
+      public BusinessMailingSendingProfileReplaceManagedSesParams build() { return new BusinessMailingSendingProfileReplaceManagedSesParams(this); }
+    }
+  }
+  private Request<SendingProfile> replaceManagedSesRequest(BusinessMailingSendingProfileReplaceManagedSesParams params) {
+    Objects.requireNonNull(params, "params");
+    List<Request.Parameter> parameters = new ArrayList<>();
+
+    parameters.add(new Request.Parameter("id", "path", Objects.requireNonNull(binding, "resource binding"), ""));
+
+    Objects.requireNonNull(params.managedSESSendingProfileInput, "managedSESSendingProfileInput");
+
+    return new Request<>("PUT", "/api/v1/businesses/{id}/mailing/sending-profile/managed-ses", parameters, params.managedSESSendingProfileInput, "application/json", true, "management", false, null, new TypeReference<SendingProfile>() {});
+  }
+  public SendingProfile replaceManagedSes(BusinessMailingSendingProfileReplaceManagedSesParams params) { return replaceManagedSes(params, RequestOptions.DEFAULT); }
+  public SendingProfile replaceManagedSes(BusinessMailingSendingProfileReplaceManagedSesParams params, RequestOptions options) { return transport.send(replaceManagedSesRequest(params), options); }
+  public CompletableFuture<SendingProfile> replaceManagedSesAsync(BusinessMailingSendingProfileReplaceManagedSesParams params) { return replaceManagedSesAsync(params, RequestOptions.DEFAULT); }
+  public CompletableFuture<SendingProfile> replaceManagedSesAsync(BusinessMailingSendingProfileReplaceManagedSesParams params, RequestOptions options) { return transport.sendAsync(replaceManagedSesRequest(params), options); }
 
   public static final class BusinessMailingSendingProfileTestSendParams {
 

@@ -86,9 +86,10 @@ type SendSubscriber struct {
 	// Metrics counts outbound outcomes (sent/failed/suppressed). nil ⇒ no-op.
 	Metrics *observability.Metrics
 
-	// ProfileSender delivers replies for businesses with a Resend support identity
+	// ProfileSender delivers replies for businesses with a provider profile
 	// (spec 017). nil ⇒ such replies fail (they NEVER fall back to Sender, R11).
 	ProfileSender SupportProfileSender
+	ManagedSender Sender
 
 	// Suppression re-checks the recipient on the profile path (the shared Sender
 	// enforces suppression itself). nil ⇒ no send-time re-check.
@@ -171,12 +172,12 @@ func (s SendSubscriber) Handle(ctx context.Context, tx pgx.Tx, e events.Event) e
 	// our stable Reply-To token (threads a reply back rather than spawning a new
 	// ticket), and the inbound side's is_auto_reply guard bounds machine loops.
 
-	// Spec 017: a business with a Resend support identity replies through its own
+	// Spec 017: a business with a custom support identity replies through its own
 	// profile from its custom address. That path never falls back to the shared
 	// transport (R11): a different From domain would break threading and alignment.
-	identity, hasIdentity, err := s.resendSupportIdentity(ctx, tx, p.BusinessID, e.TenantRootID)
+	identity, hasIdentity, err := LookupSupportIdentity(ctx, tx, p.BusinessID, e.TenantRootID)
 	if err != nil {
-		return fmt.Errorf("notify: send: load resend support identity: %w", err)
+		return fmt.Errorf("notify: send: load support identity: %w", err)
 	}
 	if hasIdentity {
 		return s.sendViaSupportProfile(ctx, tx, e, p, mail, identity)
@@ -314,41 +315,12 @@ func (s SendSubscriber) selectCustomIdentity(ctx context.Context, tx pgx.Tx, mai
 	}
 }
 
-// resendSupportIdentity is one get_resend_support_identity row. fromAddress is
-// the From header (the address's send_as override when set, 0140); inboundAddress
-// is the Resend-routed custom address that customer replies must reach.
-type resendSupportIdentity struct {
-	profileID      uuid.UUID
-	fromAddress    string
-	profileStatus  string
-	inboundAddress string
-}
-
-// resendSupportIdentity reads the business's Resend support identity through the
-// principal-less DEFINER (0139, send_as in 0140). No row ⇒ today's shared-transport behavior (R12).
-func (s SendSubscriber) resendSupportIdentity(ctx context.Context, tx pgx.Tx, businessID, tenantRootID uuid.UUID) (resendSupportIdentity, bool, error) {
-	var id resendSupportIdentity
-	err := tx.QueryRow(ctx,
-		"SELECT profile_id, from_address, profile_status, inbound_address FROM get_resend_support_identity($1, $2)",
-		businessID, tenantRootID).Scan(&id.profileID, &id.fromAddress, &id.profileStatus, &id.inboundAddress)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return resendSupportIdentity{}, false, nil
-	}
-	if err != nil {
-		return resendSupportIdentity{}, false, err
-	}
-	return id, true, nil
-}
-
-// sendViaSupportProfile delivers through the business's Resend profile with
+// sendViaSupportProfile delivers through the configured support provider with
 // From = the custom address (or its send_as override) and Reply-To = the custom
-// address's plus-addressed token form (R10), so replies always thread via Resend.
+// address's plus-addressed token form (R10), so replies always use the correct route.
 // Failures retry; the final attempt marks the reply failed (R13). Never falls back.
-func (s SendSubscriber) sendViaSupportProfile(ctx context.Context, tx pgx.Tx, e events.Event, p repliedPayload, mail Mail, id resendSupportIdentity) error {
-	mail.From = id.fromAddress
+func (s SendSubscriber) sendViaSupportProfile(ctx context.Context, tx pgx.Tx, e events.Event, p repliedPayload, mail Mail, id SupportIdentity) error {
 	mail.ReplyTo = verpAddress(id.inboundAddress, p.ReplyToken)
-	mail.EnvelopeFrom = id.fromAddress
-	mail.DKIM = nil // Resend signs for the domain
 
 	if s.Suppression != nil {
 		suppressed, err := s.Suppression.IsSuppressed(ctx, mail.To)
@@ -369,14 +341,20 @@ func (s SendSubscriber) sendViaSupportProfile(ctx context.Context, tx pgx.Tx, e 
 	var (
 		serr   error
 		reason string
+		sesID  string
 	)
 	switch {
-	case s.ProfileSender == nil:
-		serr, reason = errors.New("support profile sender not configured"), failSenderUnconfigured
-	case id.profileStatus != "verified":
+	case id.status != "verified":
 		serr, reason = errors.New("support sending profile is not verified"), failProfileUnverified
+	case !id.Available(s.ProfileSender, s.ManagedSender):
+		serr, reason = errors.New("support profile sender not configured"), failSenderUnconfigured
 	default:
-		serr, reason = s.ProfileSender.SendSupportReply(ctx, id.profileID, mail), failSendError
+		sesID, serr = id.Send(ctx, s.ProfileSender, s.ManagedSender, mail)
+		if errors.Is(serr, ErrSuppressed) {
+			s.Metrics.Inc(observability.MetricOutboundSuppressed)
+			return s.mark(ctx, tx, p.MessageRowID, e.TenantRootID, "failed", "recipient suppressed")
+		}
+		reason = failSendError
 	}
 	if serr != nil {
 		s.Metrics.Inc(observability.MetricOutboundFailed)
@@ -384,6 +362,11 @@ func (s SendSubscriber) sendViaSupportProfile(ctx context.Context, tx pgx.Tx, e 
 			return s.markFinalFailure(ctx, tx, e, p, "support_profile", reason, "support profile delivery failed")
 		}
 		return fmt.Errorf("notify: send: support profile dispatch: %w", serr)
+	}
+	if sesID != "" {
+		if _, err := tx.Exec(ctx, "SELECT record_support_ses_id($1,$2,$3,$4)", p.BusinessID, e.TenantRootID, p.MessageRowID, sesID); err != nil {
+			return fmt.Errorf("notify: record SES message ID: %w", err)
+		}
 	}
 	s.Metrics.Inc(observability.MetricOutboundSent)
 	s.logger().InfoContext(ctx, "notify: reply sent via support profile", "message_id", p.RFCMessageID)

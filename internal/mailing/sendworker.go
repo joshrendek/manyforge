@@ -485,6 +485,12 @@ func (w *SendWorker) deliver(ctx context.Context, d claimedDelivery) {
 		return
 	}
 	result, err := deliverer.Send(ctx, message) // no database transaction is open here
+	if errors.Is(err, mailprovider.ErrManagedRateLimit) {
+		if err := w.release(ctx, d.ID, d.ClaimGeneration, w.now().Add(time.Second)); err != nil {
+			w.logger().ErrorContext(ctx, "mailing delivery release failed", "delivery_id", d.ID, "err", err)
+		}
+		return
+	}
 	if err != nil {
 		w.fail(ctx, d, err)
 		return
@@ -564,6 +570,7 @@ func (s *Service) resolveSystemProfile(ctx context.Context, id uuid.UUID, byBusi
 	p.provider.UpdatedAt, p.provider.Mode, p.provider.FromEmail = updated, mode, fromEmail
 	p.provider.EmailDomainID = emailDomainID
 	p.provider.SESRegion, p.provider.SESConfigurationSet = stringValue(sesRegion), stringValue(sesConfig)
+	p.provider.ManagedSES = mode == "ses" && secretRef == nil
 	if secretRef != nil {
 		if sealed == nil || s.Sealer == nil {
 			return workerProfile{}, errors.New("mailing profile credential is unavailable")

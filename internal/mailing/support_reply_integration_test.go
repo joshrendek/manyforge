@@ -101,3 +101,44 @@ func TestSendSupportReplyUsesRotatedCredential(t *testing.T) {
 		t.Fatalf("built with keys %v, want [re_test re_rotated]", keys)
 	}
 }
+
+func TestSupportReplySESProfile(t *testing.T) {
+	ctx := context.Background()
+	tdb, err := testdb.Start(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tdb.Close(ctx)
+	seed := seedMailingTenant(ctx, t, tdb)
+	svc, captured := campaignService(t, ctx, tdb, seed)
+	profile := supportProfileID(ctx, t, tdb, seed.businessID)
+	sealed, err := svc.Sealer.Seal([]byte(`{"access_key_id":"example","secret_access_key":"example"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tdb.Super.Exec(ctx, "UPDATE secret SET sealed_value=$1 WHERE id=(SELECT secret_ref FROM mailing_sending_profile WHERE id=$2)", sealed, profile); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tdb.Super.Exec(ctx, `UPDATE mailing_sending_profile SET mode='ses',ses_region='us-east-1',ses_configuration_set='events',sns_topic_arn='arn:aws:sns:us-east-1:123456789012:events',updated_at=now() WHERE id=$1`, profile); err != nil {
+		t.Fatal(err)
+	}
+	msg := notify.Mail{From: "help@example.test", To: "requester@example.org", ReplyTo: "support+MixedCase@support.example.test"}
+	if _, err := svc.SendSupportReplyWithID(ctx, profile, "resend", msg.From, msg); !errors.Is(err, mailing.ErrSupportProfileUnavailable) {
+		t.Fatalf("provider changed: %v", err)
+	}
+	stale := msg
+	stale.From = "help@foreign.example.test"
+	if _, err := svc.SendSupportReplyWithID(ctx, profile, "ses", msg.From, stale); !errors.Is(err, mailing.ErrSupportProfileUnavailable) {
+		t.Fatalf("stale override: %v", err)
+	}
+	id, err := svc.SendSupportReplyWithID(ctx, profile, "ses", "help@support.example.test", msg)
+	if err != nil || id != "captured" || captured.mail.ReplyTo != msg.ReplyTo {
+		t.Fatalf("SES send id=%q err=%v", id, err)
+	}
+	if _, err := tdb.Super.Exec(ctx, `UPDATE mailing_sending_profile SET managed_ses=true,secret_ref=NULL,updated_at=now() WHERE id=$1`, profile); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SendSupportReply(ctx, profile, msg); !errors.Is(err, mailing.ErrSupportProfileUnavailable) || len(captured.mails) != 1 {
+		t.Fatalf("managed campaign credentials leaked to profile sender: %v", err)
+	}
+}

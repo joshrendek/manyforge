@@ -5,6 +5,9 @@ credentials come from instance-managed Secrets. Business mailing-profile credent
 are separately sealed at rest with `MANYFORGE_MAILING_MASTER_KEY`. Never commit
 credential values to Helm values or expose them in logs.
 
+For instance-managed domains, see [Managed Amazon SES](managed-ses.md).
+The SES profile instructions below cover business-owned AWS credentials.
+
 ## SMTP relay versus provider APIs
 
 Resend and Amazon SES mailing profiles send through HTTPS APIs. They need provider
