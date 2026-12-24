@@ -27,7 +27,10 @@ import (
 
 const managedTopic = "arn:aws:sns:us-east-1:123456789012:managed"
 
-type managedClient struct{ sent []*sesv2.SendEmailInput }
+type managedClient struct {
+	sent     []*sesv2.SendEmailInput
+	onVerify func()
+}
 
 func (f *managedClient) SendEmail(_ context.Context, in *sesv2.SendEmailInput, _ ...func(*sesv2.Options)) (*sesv2.SendEmailOutput, error) {
 	f.sent = append(f.sent, in)
@@ -36,7 +39,10 @@ func (f *managedClient) SendEmail(_ context.Context, in *sesv2.SendEmailInput, _
 func (*managedClient) GetAccount(context.Context, *sesv2.GetAccountInput, ...func(*sesv2.Options)) (*sesv2.GetAccountOutput, error) {
 	return &sesv2.GetAccountOutput{SendingEnabled: true}, nil
 }
-func (*managedClient) GetEmailIdentity(context.Context, *sesv2.GetEmailIdentityInput, ...func(*sesv2.Options)) (*sesv2.GetEmailIdentityOutput, error) {
+func (f *managedClient) GetEmailIdentity(context.Context, *sesv2.GetEmailIdentityInput, ...func(*sesv2.Options)) (*sesv2.GetEmailIdentityOutput, error) {
+	if f.onVerify != nil {
+		f.onVerify()
+	}
 	return &sesv2.GetEmailIdentityOutput{VerifiedForSendingStatus: true}, nil
 }
 func (*managedClient) GetCallerIdentity(context.Context, *sts.GetCallerIdentityInput, ...func(*sts.Options)) (*sts.GetCallerIdentityOutput, error) {
@@ -126,9 +132,58 @@ func TestManagedSESCampaignAndFeedback(t *testing.T) {
 	post(401)
 	e.TopicARN = managedTopic
 	post(200)
+	client.onVerify = func() {
+		if _, err := tdb.Super.Exec(ctx, "UPDATE email_domain SET ses_ready_at=NULL WHERE business_id=$1", seed.businessID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := svc.VerifySendingProfile(ctx, seed.principalID, seed.businessID); err == nil {
+		t.Fatal("accepted a domain that lost verification during the SES call")
+	}
+	client.onVerify = nil
+	if _, err := tdb.Super.Exec(ctx, "UPDATE email_domain SET ses_ready_at=now() WHERE business_id=$1", seed.businessID); err != nil {
+		t.Fatal(err)
+	}
 	if p := verify(); p.Status != "verified" || p.FeedbackStatus != "ready" {
 		t.Fatalf("verification: %+v", p)
 	}
+	t.Run("managed_ses_authorize", func(t *testing.T) {
+		tx, err := tdb.Super.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		authorize := func(from string, accountLimit, businessLimit int) string {
+			t.Helper()
+			var got string
+			err := tx.QueryRow(ctx, `SELECT managed_ses_authorize($1,NULL,NULL,$2,'us-east-1',$3,'managed',$4,$5)`,
+				profile.ID, from, managedTopic, accountLimit, businessLimit).Scan(&got)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return got
+		}
+		if got := authorize("wrong@example.test", 10, 5); got != "denied" {
+			t.Fatalf("wrong sender: %q", got)
+		}
+		for _, limits := range [][2]int{{10, 1}, {1, 10}} {
+			if _, err := tx.Exec(ctx, "DELETE FROM managed_ses_budget"); err != nil {
+				t.Fatal(err)
+			}
+			send := func() string { return authorize(input.FromEmail, limits[0], limits[1]) }
+			if got := send(); got != "allowed" {
+				t.Fatalf("first send: %q", got)
+			}
+			// Allow one extra attempt if the second rolled over.
+			got := send()
+			if got == "allowed" {
+				got = send()
+			}
+			if got != "throttled" {
+				t.Fatalf("limits %v: %q", limits, got)
+			}
+		}
+	})
 	send := func() error { return svc.TestSendingProfile(ctx, seed.principalID, seed.businessID, "a@example.test") }
 	if err = send(); err != nil {
 		t.Fatal(err)
@@ -148,6 +203,12 @@ func TestManagedSESCampaignAndFeedback(t *testing.T) {
 	}
 	e.MessageID = "support-feedback"
 	e.Message = strings.Replace(e.Message, profile.ID.String(), "support", 1)
+	e.Message = strings.Replace(e.Message, "Permanent", "Transient", 1)
+	post(200)
+	if err := tdb.Super.QueryRow(ctx, "SELECT count(*) FROM email_suppression WHERE email='a@example.test'").Scan(&n); err != nil || n != 0 {
+		t.Fatalf("campaign or transient support bounce created a global suppression: %d, %v", n, err)
+	}
+	e.Message = strings.Replace(e.Message, "Transient", "Permanent", 1)
 	post(200)
 	if err = send(); err == nil || len(client.sent) != 1 {
 		t.Fatal("support suppression bypassed")

@@ -110,8 +110,13 @@ func (h *ManagedInboundHandler) ServeHTTP(w http.ResponseWriter, r *http.Request
 	}
 
 	var n sesReceived
-	if err := json.Unmarshal([]byte(envelope.Message), &n); err != nil || !h.validReceipt(n) {
-		webhook.logger().WarnContext(ctx, "mailing: rejected SES receipt or S3 destination")
+	if err := json.Unmarshal([]byte(envelope.Message), &n); err != nil {
+		webhook.logger().ErrorContext(ctx, "mailing: cannot decode signed SES receipt")
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	if !h.validReceipt(n) {
+		webhook.logger().ErrorContext(ctx, "mailing: rejected SES receipt or S3 destination")
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}

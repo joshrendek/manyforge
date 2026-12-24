@@ -125,6 +125,41 @@ func TestIdentitySetInboundAddressSendAs(t *testing.T) {
 	}
 }
 
+func TestSendAsSESProviderOwnership(t *testing.T) {
+	ctx, tdb := startReadDB(t)
+	rt := seedReadTenant(ctx, t, tdb)
+	svc := newIdentityService(tdb, newStubResolver())
+	apex, addrID := seedSendAsFixture(ctx, t, tdb, rt, "verified")
+	update := func(sql string) {
+		t.Helper()
+		if _, err := tdb.Super.Exec(ctx, sql, rt.master); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set := func(domain string, want error) {
+		t.Helper()
+		_, err := svc.SetInboundAddressSendAs(ctx, rt.owner, rt.master, addrID, strp("reply@"+domain))
+		if !errors.Is(err, want) {
+			t.Fatalf("send as %s: got %v, want %v", domain, err, want)
+		}
+	}
+	update("UPDATE email_domain SET support_provider='ses' WHERE business_id=$1")
+	set(apex, errs.ErrValidation) // A verified Resend profile cannot authorize SES.
+	update("UPDATE mailing_sending_profile SET mode='ses', ses_region='us-east-1' WHERE business_id=$1")
+	set(apex, nil)
+	set("other.example.com", errs.ErrValidation)
+
+	update("UPDATE email_domain SET support_provider='managed_ses', ses_region='us-east-1', ses_ready_at=now() WHERE business_id=$1")
+	set(apex, errs.ErrValidation) // A business SES profile cannot authorize the instance.
+	seedEmailDomainInTenant(ctx, t, tdb, rt.master, rt.tenantRootID, apex, "provider_route", true)
+	set(apex, errs.ErrValidation)
+	update("UPDATE email_domain SET ses_region='us-east-1', ses_ready_at=now() WHERE business_id=$1")
+	set(apex, nil)
+	set("other.example.com", errs.ErrValidation)
+	update("UPDATE email_domain SET verified_at=NULL WHERE business_id=$1 AND support_provider='managed_ses'")
+	set(apex, errs.ErrValidation)
+}
+
 func TestIdentitySetInboundAddressSendAsRequiresVerifiedProfile(t *testing.T) {
 	ctx, tdb := startReadDB(t)
 	rt := seedReadTenant(ctx, t, tdb)

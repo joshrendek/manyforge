@@ -32,7 +32,7 @@ type SendResult struct {
 
 // Profile contains the provider-neutral identity and mode-specific credentials
 // needed to build a Deliverer. Relay uses EmailDomainID, Resend uses its API
-// key, and SES uses region plus static credentials.
+// key, and SES uses either business credentials or the managed instance client.
 type Profile struct {
 	ManagedSES          bool
 	ID                  uuid.UUID

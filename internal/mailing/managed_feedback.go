@@ -15,7 +15,7 @@ import (
 // selects the profile, never a tenant-supplied URL or From header.
 func (h *WebhookHandler) handleManagedFeedback(w http.ResponseWriter, r *http.Request) {
 	if h.ManagedTopic == "" || h.SNS == nil || h.DB == nil {
-		h.unauthorized(w)
+		h.retryableFailure(w)
 		return
 	}
 	body, ok := h.readBody(w, r)
@@ -71,6 +71,8 @@ func (h *WebhookHandler) handleManagedFeedback(w http.ResponseWriter, r *http.Re
 		return
 	}
 	if routes[0] == "support" {
+		// Like other support mail, permanent bounces and complaints enter
+		// the global suppression list. Campaigns use the profile path below.
 		err = h.DB.WithTx(ctx, func(tx pgx.Tx) error {
 			for _, e := range events {
 				if e.Kind != "bounce" && e.Kind != "complaint" {

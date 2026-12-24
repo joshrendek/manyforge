@@ -14,7 +14,22 @@ import (
 
 	"github.com/manyforge/manyforge/internal/inbox"
 	"github.com/manyforge/manyforge/internal/mailing/snsverify"
+	"github.com/manyforge/manyforge/internal/platform/db"
 )
+
+func TestManagedFeedbackUnavailable(t *testing.T) {
+	for _, h := range []*WebhookHandler{
+		NewWebhookHandler(&db.DB{}, nil, nil),
+		{ManagedTopic: managedTopic, DB: &db.DB{}},
+		{ManagedTopic: managedTopic, SNS: snsverify.New()},
+	} {
+		rec := httptest.NewRecorder()
+		h.handleManagedFeedback(rec, httptest.NewRequest(http.MethodPost, "/", nil))
+		if rec.Code != http.StatusServiceUnavailable {
+			t.Fatalf("missing feedback dependency returned %d", rec.Code)
+		}
+	}
+}
 
 const managedTopic = "arn:aws:sns:us-east-1:123456789012:receipts"
 

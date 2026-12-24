@@ -133,6 +133,13 @@ func (s *Service) VerifySendingProfile(ctx context.Context, principalID, busines
 		if err := requireSendingProfileVerification(ctx, tx, principalID, businessID, profile.TenantRootID); err != nil {
 			return err
 		}
+		// DNS ownership can change during the provider call. Lock the
+		// current proof until the profile update commits.
+		if profile.ManagedSES && verifyErr == nil {
+			if err := managedDomain(ctx, tx, businessID, providerProfile.FromEmail, providerProfile.SESRegion); err != nil {
+				return err
+			}
+		}
 		row, err := dbgen.New(tx).SetMailingSendingProfileVerification(ctx, dbgen.SetMailingSendingProfileVerificationParams{
 			Status: status, VerifyError: message,
 			FeedbackStatus: feedbackStatus, FeedbackError: feedbackMessage,

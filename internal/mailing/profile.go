@@ -518,6 +518,7 @@ func managedDomain(ctx context.Context, tx pgx.Tx, businessID uuid.UUID, email, 
 	err := tx.QueryRow(ctx, `SELECT EXISTS (
         SELECT 1 FROM email_domain WHERE business_id=$1 AND domain=split_part($2,'@',2)::citext
           AND verified_at IS NOT NULL AND ses_region=$3 AND ses_ready_at IS NOT NULL
+        FOR SHARE
     )`, businessID, email, region).Scan(&owned)
 	if err != nil {
 		return err
